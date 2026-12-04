@@ -135,6 +135,12 @@ public partial class AutoRunWindow
         _scriptKindFilter = EditorGUILayout.Popup(_scriptKindFilter, ScriptKindLabels, GUILayout.Width(95));
         filters.Add(70);
         if (GUILayout.Button("Refresh", GUILayout.Width(70))) RefreshScriptDefinitions();
+        filters.Add(140);
+        using (new EditorGUI.DisabledScope(selected == null))
+        {
+            if (GUILayout.Button("查看脚本逻辑图", GUILayout.Width(140)))
+                AutoRunScriptLogicGraphWindow.Open(selected.Id);
+        }
         filters.End();
 
         if (!string.IsNullOrEmpty(_scriptWindowError)) EditorGUILayout.HelpBox(_scriptWindowError, MessageType.Error);

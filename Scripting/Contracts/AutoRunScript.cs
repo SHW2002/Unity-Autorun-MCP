@@ -22,6 +22,7 @@ namespace UnityAutorun.Scripting
         public string Preconditions { get; set; }
         /// <summary>Prepare Play Mode before the root script's first instruction. Dependency metadata never changes a running flow.</summary>
         public bool PreparePlayMode { get; set; }
+        /// <summary>Direct script IDs allowed in context.Call and shown in declaration order in the logic graph.</summary>
         public string[] Dependencies { get; set; }
     }
 

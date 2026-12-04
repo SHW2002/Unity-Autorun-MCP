@@ -16,6 +16,8 @@ namespace UnityAutorun.Mcp.Tests
             yield return ("script labels distinguish repeated names by stable ID", DuplicateNames);
             yield return ("host basic scripts retain directories while kind filters remain accurate", HostBasicDirectories);
             yield return ("script menu uses one business category above each script", MenuPaths);
+            yield return ("script logic graph connects ordered siblings and nests their own dependencies", LogicGraphChain);
+            yield return ("script logic graph shows invalid references and can collapse individual branches", LogicGraphInvalidReferences);
         }
 
         private static void SupportedRoots()
@@ -141,6 +143,42 @@ namespace UnityAutorun.Mcp.Tests
             Equal("其他/unknown", paths["unknown"]);
             Equal("基础/builtin", paths["builtin"]);
             Equal("音频/host-basic", paths["host-basic"]);
+        }
+
+        private static void LogicGraphChain()
+        {
+            var definitions = new[]
+            {
+                new AutoRunScriptDefinition { Id = "flow", Dependencies = new[] { "prepare", "act", "verify" } },
+                new AutoRunScriptDefinition { Id = "act", Dependencies = new[] { "helper" } },
+                new AutoRunScriptDefinition { Id = "helper" },
+                new AutoRunScriptDefinition { Id = "prepare", Dependencies = new[] { "helper" } },
+                new AutoRunScriptDefinition { Id = "verify" }
+            };
+
+            var nodes = AutoRunScriptLogicGraph.Build(definitions, "flow", new HashSet<string>());
+            Equal("flow,prepare,helper,act,helper,verify", string.Join(",", nodes.Select(node => node.Id)));
+            Equal("0,1,2,1,2,1", string.Join(",", nodes.Select(node => node.Depth)));
+            Equal("-1,0,1,1,3,3", string.Join(",", nodes.Select(node => node.Predecessor)));
+            Equal(false, nodes[4].IsCycle);
+        }
+
+        private static void LogicGraphInvalidReferences()
+        {
+            var definitions = new[]
+            {
+                new AutoRunScriptDefinition { Id = "flow", Dependencies = new[] { "child", "missing", "flow" } },
+                new AutoRunScriptDefinition { Id = "child", Dependencies = new[] { "flow" } }
+            };
+
+            var nodes = AutoRunScriptLogicGraph.Build(definitions, "flow", new HashSet<string>());
+            Equal(true, nodes[2].IsCycle);
+            Equal(false, nodes[2].CanExpand);
+            Equal(null, nodes[3].Definition);
+
+            nodes = AutoRunScriptLogicGraph.Build(definitions, "flow", new HashSet<string> { nodes[1].Path });
+            Equal("flow,child,missing,flow", string.Join(",", nodes.Select(node => node.Id)));
+            Equal(true, nodes[3].IsCycle);
         }
 
         private static IEnumerable<AutoRunScriptCatalogEntry> Flatten(AutoRunScriptCategory category)

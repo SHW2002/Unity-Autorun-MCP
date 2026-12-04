@@ -19,7 +19,7 @@ public static class AgentInstructionsInstallService
 {
     public const string BeginMarker = "<!-- unity-autorun:agent-instructions:begin -->";
     public const string EndMarker = "<!-- unity-autorun:agent-instructions:end -->";
-    public const int Version = 2;
+    public const int Version = 3;
     private const string VersionPrefix = "<!-- unity-autorun:agent-instructions:version=";
     private const string Instructions = @"## Unity Autorun self-testing
 
@@ -27,10 +27,10 @@ Use `auto-run` when a task requires Unity gameplay or UI actions for self-testin
 
 1. Read `get_script_guidance`, query `list_scripts`, and inspect candidates with `get_script(includeSource=true)`. Match the declared starting state, complete business flow, required parameters, dependencies, and observable final assertions. A shared target name or partial overlap does not establish a suitable test. For `preparePlayMode=true`, evaluate the declared business start after runner preparation.
 2. Run a compiled, valid script that covers the complete test and verify its terminal result and assertions. Respect run-only requests and requests to execute a specific existing script.
-3. When discovery succeeds and coverage is incomplete, reuse fully matching business and basic scripts. Create only missing steps and any root needed to connect the flow with declared `context.Call` dependencies and explicit child parameters. Compile and self-test the root, repairing only files created for this task.
+3. When discovery succeeds and coverage is incomplete, reuse fully matching business and basic scripts. Create only missing steps and any root needed to connect them. Put every reused or called script ID in the calling class's `[AutoRunScript(..., Dependencies = new[] { ... })]` attribute in the intended step order and pass child parameters explicitly via `context.Call`. Compile and self-test the root, repairing only files created for this task.
 4. Report unavailable discovery, compilation failure, invalid matching dependencies, or an unreachable starting state as the actual blocker. Preserve the requested flow and assertions.
 
-Use `edit-script` for authorized maintenance of a specified existing business script while preserving its ID, starting state, flow, parameters, and result contract. Inspect and verify affected callers. Use `auto-run` for a requested new flow with a separate ID and source file. Preserve reused dependencies and built-in scripts.
+Use `edit-script` for authorized maintenance of a specified existing business script while preserving its ID, starting state, flow, parameters, result contract, and ordered `Dependencies` reuse chain. Inspect and verify affected callers. Use `auto-run` for a requested new flow with a separate ID and source file. Preserve reused dependencies and built-in scripts.
 
 Before changing script source, refreshing assets, or stopping Play Mode for self-testing, confirm `unity_status.data.scriptRunStateAvailable=true`, `data.hasActiveScriptRun=false`, and `data.isCompiling=false`. Recompile after each change and use a fresh `runId` for each new self-test. Reuse an ID only for transport retries of the same execution. The runner preserves game state at exit. When the self-test requires leaving Play Mode, save the run and evidence first, call `unity_stop` outside the script, then wait for `unity_status` to confirm `data.isPlaying=false` and the same idle conditions. Check the declared starting state before the next run. Report actual compilation, execution, assertions, and unverified coverage.";
 
