@@ -6,7 +6,9 @@ Unity Autorun Tool automates Unity Editor workflows using reusable C# business s
 
 ## Recent updates (0.3.x)
 
-The current package version is **0.3.15**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+The current package version is **0.3.16**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+
+- `0.3.16` corrects the version reported in Bridge status.
 
 - `0.3.15` adds a script logic graph with ordered sibling dependencies and collapsible child dependencies.
 
