@@ -18,6 +18,9 @@ namespace UnityAutorun.Mcp.Tests
             yield return ("script menu uses one business category above each script", MenuPaths);
             yield return ("script logic graph connects ordered siblings and nests their own dependencies", LogicGraphChain);
             yield return ("script logic graph shows invalid references and can collapse individual branches", LogicGraphInvalidReferences);
+            yield return ("all-script graph shows shared prerequisites once and connects every caller", SharedScriptOverview);
+            yield return ("all-script graph retains isolated scripts, missing dependencies, and cycles", InvalidScriptOverview);
+            yield return ("script menu stars only valid cold-start business flows", ColdStartMenuBadge);
         }
 
         private static void SupportedRoots()
@@ -179,6 +182,60 @@ namespace UnityAutorun.Mcp.Tests
             nodes = AutoRunScriptLogicGraph.Build(definitions, "flow", new HashSet<string> { nodes[1].Path });
             Equal("flow,child,missing,flow", string.Join(",", nodes.Select(node => node.Id)));
             Equal(true, nodes[3].IsCycle);
+        }
+
+        private static void SharedScriptOverview()
+        {
+            var definitions = new[]
+            {
+                new AutoRunScriptDefinition { Id = "joined", Dependencies = new[] { "first", "second" } },
+                new AutoRunScriptDefinition { Id = "second", Dependencies = new[] { "startup" } },
+                new AutoRunScriptDefinition { Id = "first", Dependencies = new[] { "startup", "startup" } },
+                new AutoRunScriptDefinition { Id = "startup", Dependencies = new[] { "prepare" } },
+                new AutoRunScriptDefinition { Id = "prepare" }
+            };
+
+            var columns = AutoRunScriptReuseGraph.Build(definitions);
+            Equal("prepare|startup|first,second|joined", string.Join("|",
+                columns.Select(column => string.Join(",", column.Select(node => node.Id)))));
+            var startup = columns[1].Single();
+            Equal("first,second", string.Join(",", startup.Callers.Select(node => node.Id).OrderBy(id => id)));
+            Equal(2, columns.SelectMany(column => column).Count(node => node.Callers.Any(caller => caller.Id == "joined")));
+        }
+
+        private static void InvalidScriptOverview()
+        {
+            var definitions = new[]
+            {
+                new AutoRunScriptDefinition { Id = "standalone" },
+                new AutoRunScriptDefinition { Id = "broken", Dependencies = new[] { "missing" } },
+                new AutoRunScriptDefinition { Id = "one", Dependencies = new[] { "two" } },
+                new AutoRunScriptDefinition { Id = "two", Dependencies = new[] { "one" } },
+                new AutoRunScriptDefinition { Id = "blocked", Dependencies = new[] { "two", "broken" } }
+            };
+
+            var columns = AutoRunScriptReuseGraph.Build(definitions);
+            Equal("missing,standalone|broken|two,one,blocked", string.Join("|",
+                columns.Select(column => string.Join(",", column.Select(node => node.Id)))));
+            Equal(null, columns[0][0].Definition);
+            Equal("broken", columns[0][0].Callers.Single().Id);
+            Equal(true, columns[2].All(node => node.Unresolved));
+        }
+
+        private static void ColdStartMenuBadge()
+        {
+            var definitions = new[]
+            {
+                new AutoRunScriptDefinition { Id = "cold", Name = "冷启动", PreparePlayMode = true },
+                new AutoRunScriptDefinition { Id = "warm", Name = "运行中" },
+                new AutoRunScriptDefinition { Id = "broken", Name = "未通过校验", PreparePlayMode = true, ValidationError = "error" },
+                new AutoRunScriptDefinition { Id = "base", Name = "基础准备", PreparePlayMode = true, Kind = AutoRunScriptKind.Basic }
+            };
+            var menu = AutoRunScriptCatalogTree.Build(definitions, null).Scripts.ToDictionary(entry => entry.Definition.Id);
+            Equal("其他/★ 冷启动", menu["cold"].MenuPath);
+            Equal("其他/运行中", menu["warm"].MenuPath);
+            Equal("其他/未通过校验", menu["broken"].MenuPath);
+            Equal("基础/基础准备", menu["base"].MenuPath);
         }
 
         private static IEnumerable<AutoRunScriptCatalogEntry> Flatten(AutoRunScriptCategory category)

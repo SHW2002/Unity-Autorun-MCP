@@ -20,6 +20,11 @@ namespace UnityAutorun.Scripting
         public string ClassName;
         public string ValidationError;
         [NonSerialized] public Func<AutoRunScript> Factory;
+
+        internal bool IsColdStartFlow
+        {
+            get { return Kind == AutoRunScriptKind.Business && PreparePlayMode && string.IsNullOrEmpty(ValidationError); }
+        }
     }
 
     [Serializable]

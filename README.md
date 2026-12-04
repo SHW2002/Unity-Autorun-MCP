@@ -6,7 +6,9 @@ Unity Autorun Tool 是一个 Unity Editor 自动化工具。外部 AI 根据宿�
 
 ## 近期更新（0.3.x）
 
-当前包版本为 **0.3.16**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+当前包版本为 **0.3.17**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+
+- `0.3.17` 支持在同一张图中查看全部脚本的复用关系，并在脚本选择列表标记可冷启动的业务流程。
 
 - `0.3.16` 修正 Bridge 状态报告的版本号。
 
@@ -53,6 +55,8 @@ Bridge 随 Unity 编辑器启动，在编译和资源导入完成后自动开启
 `Install Skills` 批量安装 `auto-run` 和 `edit-script`。Codex 安装到所选 `.codex` 同级的 `.agents/skills/`，Claude Code 安装到 `.claude/skills/`。安装器先验证并暂存整批文件，之后备份和替换。替换失败时回滚整批，已安装版本更高时停止更新。
 
 Claude Desktop 只安装 MCP：选择包含 `claude_desktop_config.json` 的目录，点击 `Install MCP`。该客户端不会通过此目录加载本地文件系统 Skills。
+
+脚本面板底部的「查看脚本逻辑图」打开全部已注册脚本的关系总览。箭头从被复用的脚本指向调用方。点击节点可按 `Dependencies` 声明顺序查看该脚本的调用链。选择列表中的 ★ 对应通过校验且声明 `PreparePlayMode=true` 的业务脚本。
 
 ![Unity Autorun Tool 0.3.4 的 MCP、Skills 与宿主 Agent Rules 安装区](./Documentation~/images/autorun-install-0.3.4.png)
 
@@ -106,7 +110,7 @@ $edit-script 修复 business.open-inventory 的金币文本读取，保持原有
 
 `Autorun Scripts` 面板提供：
 
-默认展示所选脚本、运行入口与结果。脚本选择框独占一行，长名称可以换行。点击选择框后，Unity 原生菜单最多两层，第一层取脚本根目录下的一级业务目录，第二层列出脚本。例如 `牵手/游泳` 下的脚本直接显示在「牵手」中。声明 `PreparePlayMode=true` 的脚本旁显示自动启动提示，停止状态按钮显示 `Start Game & Run`。其他脚本可用按钮旁的 `Start game first` 明确选择进入 Play Mode。运行中显示最近一条步骤日志，完成后向 Console 追加最终结果，失败原因直接显示。状态和错误仅对应当前选中脚本；切换脚本清除临时错误，历史记录仍可从 Recent Runs 主动打开。显式运行脚本会请求后台启动 Bridge，自动启动的短暂失败每 5 秒重试，不弹窗阻塞本地执行。展开 `Script Details` 查看完整描述、起点、源码和依赖树，点击「查看脚本逻辑图」在独立窗口中按 `Dependencies` 声明顺序查看脚本复用链；展开 `Run Options` 配置参数与超时；展开 `Result Details` / `Recent Runs` 查看调用、日志、产物与历史。失败信息完整换行显示。前置条件失败会附上所需起点和恢复提示，可用 `Copy Failure Report` 复制运行 ID、错误码、调用栈、日志与产物路径。取消入口直接可见，MCP 设置及 Console 默认收起。
+默认展示所选脚本、运行入口与结果。脚本选择框独占一行，长名称可以换行。点击选择框后，Unity 原生菜单最多两层，第一层取脚本根目录下的一级业务目录，第二层列出脚本。例如 `牵手/游泳` 下的脚本直接显示在「牵手」中。声明 `PreparePlayMode=true` 的脚本旁显示自动启动提示，停止状态按钮显示 `Start Game & Run`。其他脚本可用按钮旁的 `Start game first` 明确选择进入 Play Mode。运行中显示最近一条步骤日志，完成后向 Console 追加最终结果，失败原因直接显示。状态和错误仅对应当前选中脚本；切换脚本清除临时错误，历史记录仍可从 Recent Runs 主动打开。显式运行脚本会请求后台启动 Bridge，自动启动的短暂失败每 5 秒重试，不弹窗阻塞本地执行。展开 `Script Details` 查看完整描述、起点、源码和依赖树；展开 `Run Options` 配置参数与超时；展开 `Result Details` / `Recent Runs` 查看调用、日志、产物与历史。失败信息完整换行显示。前置条件失败会附上所需起点和恢复提示，可用 `Copy Failure Report` 复制运行 ID、错误码、调用栈、日志与产物路径。取消入口直接可见，MCP 设置及 Console 默认收起。
 
 ![Unity Autorun Tool 0.3.4 的 Autorun Scripts 面板](./Documentation~/images/autorun-scripts-0.3.4.png)
 

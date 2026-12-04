@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityAutorun.Scripting;
 
-internal sealed class AutoRunScriptLogicGraphWindow : EditorWindow
+internal sealed partial class AutoRunScriptLogicGraphWindow : EditorWindow
 {
     private const float Padding = 16f;
     private const float Indent = 36f;
@@ -20,16 +20,10 @@ internal sealed class AutoRunScriptLogicGraphWindow : EditorWindow
     private List<AutoRunScriptLogicGraph.Node> _nodes;
     private int _maximumDepth;
 
-    internal static void Open(string scriptId)
+    internal static void Open()
     {
         var window = GetWindow<AutoRunScriptLogicGraphWindow>("脚本逻辑图");
-        if (window._rootScriptId == scriptId)
-            return;
-
-        window._rootScriptId = scriptId;
-        window._scroll = Vector2.zero;
-        window._collapsedPaths.Clear();
-        window.InvalidateGraph();
+        window.ShowOverview();
     }
 
     private void OnEnable() { AutoRunScriptService.CatalogChanged += HandleCatalogChanged; }
@@ -37,6 +31,7 @@ internal sealed class AutoRunScriptLogicGraphWindow : EditorWindow
 
     private void HandleCatalogChanged()
     {
+        _overview = null;
         _collapsedPaths.Clear();
         InvalidateGraph();
     }
@@ -49,6 +44,18 @@ internal sealed class AutoRunScriptLogicGraphWindow : EditorWindow
 
     private void OnGUI()
     {
+        if (string.IsNullOrEmpty(_rootScriptId))
+        {
+            DrawOverview();
+            return;
+        }
+
+        if (GUILayout.Button("返回全部脚本"))
+        {
+            ShowOverview();
+            return;
+        }
+
         if (_nodes == null)
         {
             List<AutoRunScriptDefinition> definitions = AutoRunScriptService.List();
@@ -81,6 +88,20 @@ internal sealed class AutoRunScriptLogicGraphWindow : EditorWindow
         GUI.EndScrollView();
         if (collapseChanged)
             InvalidateGraph();
+    }
+
+    private void ShowOverview()
+    {
+        _rootScriptId = null;
+        InvalidateGraph();
+    }
+
+    private void OpenCallSequence(string scriptId)
+    {
+        _rootScriptId = scriptId;
+        _scroll = Vector2.zero;
+        _collapsedPaths.Clear();
+        InvalidateGraph();
     }
 
     private void DrawConnectors(float width)

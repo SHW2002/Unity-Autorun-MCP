@@ -124,8 +124,10 @@ public partial class AutoRunWindow
             _scriptSelectorStyle = new GUIStyle(EditorStyles.popup) { fixedHeight = 0, wordWrap = true };
         }
         string selectionTooltip = selected == null ? "选择一个脚本。"
-            : selected.Name + "\n" + selected.Id + "\n" + selected.SourcePath;
-        var selectionLabel = new GUIContent(selected == null ? "选择脚本…" : selected.Name, selectionTooltip);
+            : selected.Name + "\n" + selected.Id + "\n" + selected.SourcePath
+                + (selected.IsColdStartFlow ? "\n★ 支持从编辑模式启动" : "");
+        var selectionLabel = new GUIContent(selected == null ? "选择脚本…"
+            : (selected.IsColdStartFlow ? "★ " : "") + selected.Name, selectionTooltip);
         Rect dropdownRect = GUILayoutUtility.GetRect(selectionLabel, _scriptSelectorStyle,
             GUILayout.MinWidth(0), GUILayout.ExpandWidth(true));
         bool openPicker = EditorGUI.DropdownButton(dropdownRect, selectionLabel, FocusType.Keyboard, _scriptSelectorStyle);
@@ -135,12 +137,6 @@ public partial class AutoRunWindow
         _scriptKindFilter = EditorGUILayout.Popup(_scriptKindFilter, ScriptKindLabels, GUILayout.Width(95));
         filters.Add(70);
         if (GUILayout.Button("Refresh", GUILayout.Width(70))) RefreshScriptDefinitions();
-        filters.Add(140);
-        using (new EditorGUI.DisabledScope(selected == null))
-        {
-            if (GUILayout.Button("查看脚本逻辑图", GUILayout.Width(140)))
-                AutoRunScriptLogicGraphWindow.Open(selected.Id);
-        }
         filters.End();
 
         if (!string.IsNullOrEmpty(_scriptWindowError)) EditorGUILayout.HelpBox(_scriptWindowError, MessageType.Error);
@@ -152,6 +148,9 @@ public partial class AutoRunWindow
         }
         else GUILayout.Label("Choose a script to view its details and run options.", GetWrappedStyle(EditorStyles.miniLabel));
         RenderRecentScriptRuns();
+        GUILayout.Space(6);
+        if (GUILayout.Button("查看脚本逻辑图"))
+            AutoRunScriptLogicGraphWindow.Open();
         EndPanel();
         if (openPicker)
         {

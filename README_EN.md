@@ -6,7 +6,9 @@ Unity Autorun Tool automates Unity Editor workflows using reusable C# business s
 
 ## Recent updates (0.3.x)
 
-The current package version is **0.3.16**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+The current package version is **0.3.17**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+
+- `0.3.17` shows reuse relationships across the whole script catalog and marks cold-start business flows in the picker.
 
 - `0.3.16` corrects the version reported in Bridge status.
 
@@ -53,6 +55,8 @@ Bridge starts automatically with the Unity Editor once compilation and asset imp
 `Install Skills` installs `auto-run` and `edit-script` into `.agents/skills/` beside the selected `.codex` directory, or into `.claude/skills/` for Claude Code. It validates and stages the whole batch before replacing installed versions, rolls back the entire batch on an exchange failure, and stops when a newer version is already installed.
 
 For Claude Desktop, select the directory containing `claude_desktop_config.json` and install MCP only. The Desktop target does not load filesystem Skills from that directory.
+
+Click `查看脚本逻辑图` at the bottom of the script panel to see relationships across all registered scripts. Arrows point from a dependency to its callers. Click a script node to inspect its call chain in `Dependencies` order. The picker marks validated business scripts that declare `PreparePlayMode=true` with ★.
 
 ![Unity Autorun Tool 0.3.4 MCP, Skills, and host Agent Rules installation](./Documentation~/images/autorun-install-0.3.4.png)
 
@@ -106,7 +110,7 @@ Both Skills support automatic discovery and explicit `$auto-run` or `$edit-scrip
 
 The `Autorun Scripts` panel includes:
 
-The default view shows the selected script, the run action, and a short result. The script selector spans the full row and wraps long names. The native Unity menu uses the first directory below the script root as a business category and lists scripts directly inside it. For example, scripts in `牵手/游泳` appear under `牵手`. Scripts declaring `PreparePlayMode=true` show an automatic startup hint and `Start Game & Run` in Edit Mode. Other scripts expose `Start game first` beside the run action. Active runs show their latest step log; completed runs append their final result to Console, and failures are shown directly. Expand `Script Details` for descriptions, starting conditions, sources, and dependencies. Click `查看脚本逻辑图` to open a separate window that renders the ordered `Dependencies` reuse chain. Expand `Run Options` for parameters and timeout, and `Result Details` / `Recent Runs` for calls, logs, artifacts, and history. Errors and cancellation remain visible. MCP settings and Console start collapsed.
+The default view shows the selected script, the run action, and a short result. The script selector spans the full row and wraps long names. The native Unity menu uses the first directory below the script root as a business category and lists scripts directly inside it. For example, scripts in `牵手/游泳` appear under `牵手`. Scripts declaring `PreparePlayMode=true` show an automatic startup hint and `Start Game & Run` in Edit Mode. Other scripts expose `Start game first` beside the run action. Active runs show their latest step log; completed runs append their final result to Console, and failures are shown directly. Expand `Script Details` for descriptions, starting conditions, sources, and dependencies. Expand `Run Options` for parameters and timeout, and `Result Details` / `Recent Runs` for calls, logs, artifacts, and history. Errors and cancellation remain visible. MCP settings and Console start collapsed.
 
 ![Unity Autorun Tool 0.3.4 Autorun Scripts panel](./Documentation~/images/autorun-scripts-0.3.4.png)
 

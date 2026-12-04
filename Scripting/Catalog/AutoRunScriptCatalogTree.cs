@@ -157,7 +157,10 @@ namespace UnityAutorun.Scripting
         public readonly string DirectoryPath;
         public readonly string MenuCategory;
         public string Label;
-        public string MenuPath { get { return MenuCategory + "/" + Label.Replace('/', '\u2215'); } }
+        public string MenuPath
+        {
+            get { return MenuCategory + "/" + (Definition.IsColdStartFlow ? "★ " : "") + Label.Replace('/', '\u2215'); }
+        }
 
         internal AutoRunScriptCatalogEntry(AutoRunScriptDefinition definition, string directoryPath, string menuCategory)
         {
