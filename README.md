@@ -6,7 +6,9 @@ Unity Autorun Tool 是一个 Unity Editor 自动化工具。外部 AI 根据宿�
 
 ## 近期更新（0.3.x）
 
-当前包版本为 **0.3.17**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+当前包版本为 **0.3.18**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+
+- `0.3.18` 将脚本逻辑图改为紧凑卡片和可折叠的直角树形分支。
 
 - `0.3.17` 支持在同一张图中查看全部脚本的复用关系，并在脚本选择列表标记可冷启动的业务流程。
 
@@ -56,7 +58,7 @@ Bridge 随 Unity 编辑器启动，在编译和资源导入完成后自动开启
 
 Claude Desktop 只安装 MCP：选择包含 `claude_desktop_config.json` 的目录，点击 `Install MCP`。该客户端不会通过此目录加载本地文件系统 Skills。
 
-脚本面板底部的「查看脚本逻辑图」打开全部已注册脚本的关系总览。箭头从被复用的脚本指向调用方。点击节点可按 `Dependencies` 声明顺序查看该脚本的调用链。选择列表中的 ★ 对应通过校验且声明 `PreparePlayMode=true` 的业务脚本。
+脚本面板底部的「查看脚本逻辑图」打开全部已注册脚本的关系总览。沿直角分支向下查看调用方，↗ 卡片表示同一脚本出现在另一个分支中。点击卡片可按 `Dependencies` 声明顺序查看脚本的调用链。选择列表中的 ★ 对应通过校验且声明 `PreparePlayMode=true` 的业务脚本。
 
 ![Unity Autorun Tool 0.3.4 的 MCP、Skills 与宿主 Agent Rules 安装区](./Documentation~/images/autorun-install-0.3.4.png)
 

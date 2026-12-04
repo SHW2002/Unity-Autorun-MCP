@@ -18,7 +18,7 @@ namespace UnityAutorun.Mcp.Tests
             yield return ("script menu uses one business category above each script", MenuPaths);
             yield return ("script logic graph connects ordered siblings and nests their own dependencies", LogicGraphChain);
             yield return ("script logic graph shows invalid references and can collapse individual branches", LogicGraphInvalidReferences);
-            yield return ("all-script graph shows shared prerequisites once and connects every caller", SharedScriptOverview);
+            yield return ("all-script tree places each script once and represents shared callers as leaf references", SharedScriptOverview);
             yield return ("all-script graph retains isolated scripts, missing dependencies, and cycles", InvalidScriptOverview);
             yield return ("script menu stars only valid cold-start business flows", ColdStartMenuBadge);
         }
@@ -195,12 +195,20 @@ namespace UnityAutorun.Mcp.Tests
                 new AutoRunScriptDefinition { Id = "prepare" }
             };
 
-            var columns = AutoRunScriptReuseGraph.Build(definitions);
-            Equal("prepare|startup|first,second|joined", string.Join("|",
-                columns.Select(column => string.Join(",", column.Select(node => node.Id)))));
-            var startup = columns[1].Single();
-            Equal("first,second", string.Join(",", startup.Callers.Select(node => node.Id).OrderBy(id => id)));
-            Equal(2, columns.SelectMany(column => column).Count(node => node.Callers.Any(caller => caller.Id == "joined")));
+            var graph = AutoRunScriptReuseGraph.Build(definitions);
+            var prepare = graph.Roots.Single();
+            Equal("prepare", prepare.Id);
+            var startup = prepare.Children.Single();
+            Equal("startup", startup.Id);
+            Equal(2, startup.CallerCount);
+            Equal("first,second", string.Join(",", startup.Children.Select(branch => branch.Id)));
+            var joined = startup.Children[0].Children.Single();
+            var reference = startup.Children[1].Children.Single();
+            Equal("joined", joined.Id);
+            Equal("joined", reference.Id);
+            Equal(false, joined.IsReference);
+            Equal(true, reference.IsReference);
+            Equal(0, reference.Children.Count);
         }
 
         private static void InvalidScriptOverview()
@@ -214,12 +222,15 @@ namespace UnityAutorun.Mcp.Tests
                 new AutoRunScriptDefinition { Id = "blocked", Dependencies = new[] { "two", "broken" } }
             };
 
-            var columns = AutoRunScriptReuseGraph.Build(definitions);
-            Equal("missing,standalone|broken|two,one,blocked", string.Join("|",
-                columns.Select(column => string.Join(",", column.Select(node => node.Id)))));
-            Equal(null, columns[0][0].Definition);
-            Equal("broken", columns[0][0].Callers.Single().Id);
-            Equal(true, columns[2].All(node => node.Unresolved));
+            var graph = AutoRunScriptReuseGraph.Build(definitions);
+            Equal("standalone", graph.Standalone.Single().Id);
+            var missing = graph.Roots.Single(node => node.Id == "missing");
+            Equal(null, missing.Definition);
+            Equal("broken", missing.Children.Single().Id);
+            var unresolved = graph.Roots.Where(node => node.Id != "missing").ToArray();
+            Equal("two,one,blocked", string.Join(",", unresolved.Select(node => node.Id)));
+            Equal(true, unresolved.All(node => node.Unresolved));
+            Equal(true, unresolved.SelectMany(node => node.Children).All(node => node.IsReference && node.Children.Count == 0));
         }
 
         private static void ColdStartMenuBadge()

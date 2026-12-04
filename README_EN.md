@@ -6,7 +6,9 @@ Unity Autorun Tool automates Unity Editor workflows using reusable C# business s
 
 ## Recent updates (0.3.x)
 
-The current package version is **0.3.17**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+The current package version is **0.3.18**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+
+- `0.3.18` lays out the script graph as compact cards with collapsible right-angle branches.
 
 - `0.3.17` shows reuse relationships across the whole script catalog and marks cold-start business flows in the picker.
 
@@ -56,7 +58,7 @@ Bridge starts automatically with the Unity Editor once compilation and asset imp
 
 For Claude Desktop, select the directory containing `claude_desktop_config.json` and install MCP only. The Desktop target does not load filesystem Skills from that directory.
 
-Click `查看脚本逻辑图` at the bottom of the script panel to see relationships across all registered scripts. Arrows point from a dependency to its callers. Click a script node to inspect its call chain in `Dependencies` order. The picker marks validated business scripts that declare `PreparePlayMode=true` with ★.
+Click `查看脚本逻辑图` at the bottom of the script panel to see relationships across all registered scripts. Follow a branch down to its callers. A ↗ card references a script shown in another branch. Click a card to inspect its call chain in `Dependencies` order. The picker marks validated business scripts that declare `PreparePlayMode=true` with ★.
 
 ![Unity Autorun Tool 0.3.4 MCP, Skills, and host Agent Rules installation](./Documentation~/images/autorun-install-0.3.4.png)
 

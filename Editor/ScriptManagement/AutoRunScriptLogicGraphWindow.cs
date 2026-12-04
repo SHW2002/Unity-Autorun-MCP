@@ -8,16 +8,21 @@ internal sealed partial class AutoRunScriptLogicGraphWindow : EditorWindow
 {
     private const float Padding = 16f;
     private const float Indent = 36f;
-    private const float RowHeight = 62f;
-    private const float NodeHeight = 42f;
-    private const float MinimumNodeWidth = 310f;
+    private const float CardWidth = 148f;
+    private const float CardHeight = 92f;
+    private const float RowHeight = CardHeight + 22f;
     private const float ScrollbarWidth = 18f;
     private const float ConnectorWidth = 2f;
+    private static Color BranchColor => EditorGUIUtility.isProSkin
+        ? new Color(0.43f, 0.68f, 0.9f, 0.75f)
+        : new Color(0.18f, 0.42f, 0.65f, 0.8f);
 
     [SerializeField] private string _rootScriptId;
     [SerializeField] private Vector2 _scroll;
     private readonly HashSet<string> _collapsedPaths = new HashSet<string>(StringComparer.Ordinal);
     private List<AutoRunScriptLogicGraph.Node> _nodes;
+    private GUIStyle _cardTitleStyle;
+    private GUIStyle _cardFooterStyle;
     private int _maximumDepth;
 
     internal static void Open()
@@ -73,16 +78,16 @@ internal sealed partial class AutoRunScriptLogicGraphWindow : EditorWindow
 
         EditorGUILayout.LabelField("箭头表示同级步骤的声明顺序，缩进表示子依赖。", EditorStyles.wordWrappedMiniLabel);
         Rect viewport = GUILayoutUtility.GetRect(1f, 1f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
-        float width = Mathf.Max(viewport.width - ScrollbarWidth, MinimumNodeWidth + _maximumDepth * Indent + 2f * Padding);
+        float width = Mathf.Max(viewport.width - ScrollbarWidth, CardWidth + _maximumDepth * Indent + 2f * Padding);
         var content = new Rect(0f, 0f, width, Padding + _nodes.Count * RowHeight);
         _scroll = GUI.BeginScrollView(viewport, _scroll, content, false, true);
         if (Event.current.type == EventType.Repaint)
-            DrawConnectors(width);
+            DrawConnectors();
 
         bool collapseChanged = false;
         for (int index = 0; index < _nodes.Count; index++)
         {
-            if (DrawNode(_nodes[index], GetNodeRect(index, width)))
+            if (DrawNode(_nodes[index], GetNodeRect(index)))
                 collapseChanged = true;
         }
         GUI.EndScrollView();
@@ -104,14 +109,14 @@ internal sealed partial class AutoRunScriptLogicGraphWindow : EditorWindow
         InvalidateGraph();
     }
 
-    private void DrawConnectors(float width)
+    private void DrawConnectors()
     {
-        Color color = EditorGUIUtility.isProSkin ? new Color(0.43f, 0.68f, 0.9f) : new Color(0.18f, 0.42f, 0.65f);
+        Color color = BranchColor;
         for (int index = 1; index < _nodes.Count; index++)
         {
             AutoRunScriptLogicGraph.Node node = _nodes[index];
-            Rect source = GetNodeRect(node.Predecessor, width);
-            Rect target = GetNodeRect(index, width);
+            Rect source = GetNodeRect(node.Predecessor);
+            Rect target = GetNodeRect(index);
             float anchor = target.x + 15f;
             if (node.Predecessor == index - 1)
             {
@@ -136,26 +141,18 @@ internal sealed partial class AutoRunScriptLogicGraphWindow : EditorWindow
 
     private bool DrawNode(AutoRunScriptLogicGraph.Node node, Rect rect)
     {
-        GUI.Box(rect, GUIContent.none, EditorStyles.helpBox);
         bool invalid = node.Definition == null || node.IsCycle || node.AtDepthLimit;
-        if (invalid)
-            EditorGUI.DrawRect(new Rect(rect.x, rect.y + 2f, 3f, rect.height - 4f), new Color(0.9f, 0.34f, 0.25f));
-
-        string name = node.Definition?.Name;
-        if (node.Definition == null) name = "缺失依赖";
-        else if (node.IsCycle) name = "循环引用";
-        else if (node.AtDepthLimit) name = "达到展开深度上限";
         string id = string.IsNullOrWhiteSpace(node.Id) ? "（空 ID）" : node.Id;
+        string name = node.Definition?.Name ?? id;
+        string status = node.Definition == null ? "缺失依赖" : node.IsCycle ? "循环引用"
+            : node.AtDepthLimit ? "达到展开深度上限" : null;
         string tooltip = name + "\n" + id + "\n" + (node.Definition?.Description ?? "");
-        EditorGUI.LabelField(new Rect(rect.x + 28f, rect.y + 4f, rect.width - 36f, 18f),
-            new GUIContent(string.IsNullOrWhiteSpace(name) ? id : name, tooltip), EditorStyles.boldLabel);
-        EditorGUI.LabelField(new Rect(rect.x + 28f, rect.y + 22f, rect.width - 36f, 16f),
-            new GUIContent(id, tooltip), EditorStyles.miniLabel);
+        DrawScriptCard(rect, name, status, tooltip, invalid, isReference: false);
 
         if (!node.CanExpand)
             return false;
         bool expanded = !_collapsedPaths.Contains(node.Path);
-        bool nextExpanded = EditorGUI.Foldout(new Rect(rect.x + 7f, rect.y + 5f, 18f, 18f), expanded, GUIContent.none);
+        bool nextExpanded = EditorGUI.Foldout(new Rect(rect.x + 7f, rect.yMax - 23f, 17f, 17f), expanded, GUIContent.none);
         if (nextExpanded == expanded)
             return false;
         if (nextExpanded) _collapsedPaths.Remove(node.Path);
@@ -163,9 +160,38 @@ internal sealed partial class AutoRunScriptLogicGraphWindow : EditorWindow
         return true;
     }
 
-    private Rect GetNodeRect(int index, float width)
+    private void DrawScriptCard(Rect rect, string title, string caption, string tooltip, bool invalid, bool isReference)
+    {
+        if (_cardTitleStyle == null)
+        {
+            _cardTitleStyle = new GUIStyle(EditorStyles.boldLabel)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true,
+                clipping = TextClipping.Clip,
+            };
+            _cardFooterStyle = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter };
+        }
+
+        GUI.Box(rect, new GUIContent("", tooltip), EditorStyles.helpBox);
+        if (invalid || isReference)
+        {
+            Color accent = invalid ? new Color(0.9f, 0.34f, 0.25f) : BranchColor;
+            EditorGUI.DrawRect(new Rect(rect.x + 1f, rect.y + 1f, rect.width - 2f, 2f), accent);
+        }
+        var titleRect = new Rect(rect.x + 9f, rect.y + 8f, rect.width - 18f,
+            rect.height - (caption == null ? 16f : 32f));
+        GUI.Label(titleRect, new GUIContent(title, tooltip), _cardTitleStyle);
+        if (caption != null)
+        {
+            var footer = new Rect(rect.x + 22f, rect.yMax - 24f, rect.width - 44f, 17f);
+            GUI.Label(footer, new GUIContent(caption, tooltip), _cardFooterStyle);
+        }
+    }
+
+    private Rect GetNodeRect(int index)
     {
         float x = Padding + _nodes[index].Depth * Indent;
-        return new Rect(x, Padding + index * RowHeight, width - x - Padding, NodeHeight);
+        return new Rect(x, Padding + index * RowHeight, CardWidth, CardHeight);
     }
 }
