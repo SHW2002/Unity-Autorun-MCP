@@ -26,6 +26,7 @@ public sealed class AutoRunBridgePayload
     public string runId;
     public string recordingId;
     public string recordingPath;
+    public string recordingCaseName;
     public int recordingFps = 30;
     public int recordingMaxSeconds = 60;
     public string kind;

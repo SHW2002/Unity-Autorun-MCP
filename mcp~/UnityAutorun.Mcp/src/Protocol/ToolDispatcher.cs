@@ -48,7 +48,7 @@ namespace UnityAutorun.Mcp
                     case "start_recording":
                         return await _call(name, JsonUtil.Obj(("recordingId", Required(args, "recordingId")),
                             ("recordingPath", Text(args, "path")), ("recordingFps", Int(args, "fps", 30)),
-                            ("recordingMaxSeconds", Int(args, "maxSeconds", 60))));
+                            ("recordingMaxSeconds", Int(args, "maxSeconds", 60)), ("recordingCaseName", Text(args, "caseName"))));
                     case "get_recording_status":
                     case "stop_recording":
                         return await _call(name, JsonUtil.Obj(("recordingId", Required(args, "recordingId"))));

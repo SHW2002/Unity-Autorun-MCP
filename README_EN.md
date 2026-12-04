@@ -6,7 +6,9 @@ Unity Autorun Tool automates Unity Editor workflows using reusable C# business s
 
 ## Recent updates (0.3.x)
 
-The current package version is **0.3.18**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+The current package version is **0.3.19**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+
+- `0.3.19` adds `autorun-smoke-test`, built-in case labels on Game View clips, and optional FFmpeg stitching.
 
 - `0.3.18` lays out the script graph as compact cards with collapsible right-angle branches.
 
@@ -50,11 +52,11 @@ Requires Unity 2021.3 or newer, [Git](https://git-scm.com/downloads), and the [.
 4. Expand `Connection > MCP Settings & Diagnostics`, then press `Tools > Publish MCP` to build the current server.
 5. Under `Install` in the expanded section, select the project's `.codex` or Claude Code `.claude` directory, then press `Install MCP` and `Install Skills`.
 6. To make agents check existing scripts before game/UI self-tests, press `Install Agent Rules` in the separate `Agent Rules` row. It writes instructions to `AGENTS.md` at the current host Unity project root, independently of the client directory and `Install Skills`.
-7. Reconnect the AI client. Confirm `Bridge` is `Running` and `Processes` shows its MCP process. `Versions` displays separate MCP, `auto-run`, and `edit-script` versions and installation states.
+7. Reconnect the AI client. Confirm `Bridge` is `Running` and `Processes` shows its MCP process. Check the MCP and Skill versions and installation states under `Versions`.
 
 Bridge starts automatically with the Unity Editor once compilation and asset importing finish. It restores after assembly reload and retains the selected port for the current session. A manual `Stop` remains in effect for that session; manual `Start` or the next Unity launch enables it again.
 
-`Install Skills` installs `auto-run` and `edit-script` into `.agents/skills/` beside the selected `.codex` directory, or into `.claude/skills/` for Claude Code. It validates and stages the whole batch before replacing installed versions, rolls back the entire batch on an exchange failure, and stops when a newer version is already installed.
+`Install Skills` installs `auto-run`, `edit-script`, and `autorun-smoke-test` into `.agents/skills/` beside the selected `.codex` directory, or into `.claude/skills/` for Claude Code. It validates and stages the whole batch before replacing installed versions, rolls back the entire batch on an exchange failure, and stops when a newer version is already installed.
 
 For Claude Desktop, select the directory containing `claude_desktop_config.json` and install MCP only. The Desktop target does not load filesystem Skills from that directory.
 
@@ -106,7 +108,7 @@ $edit-script Fix currency text reading in business.open-inventory while preservi
 
 After editing, refresh Unity, check compilation and registration errors, self-test with a new `runId`, and regression-test affected callers from their own declared starts. The default allows up to three repair rounds with the original preconditions and assertions. Follow the same procedure when testing requires leaving Play Mode. Report unavailable starting conditions, Unity/Bridge failures, and blocked caller regressions.
 
-Both Skills support automatic discovery and explicit `$auto-run` or `$edit-script` invocation. Each package contains its own reference files. [auto-run](./skill~/auto-run/) · [edit-script](./skill~/edit-script/)
+Use `$autorun-smoke-test` to run a smoke-test suite. The Skill reuses matching scripts or fills gaps, records each case's critical actions with its name burned into the top left, stitches the clips when FFmpeg is available, and summarizes results in chat. [auto-run](./skill~/auto-run/) · [edit-script](./skill~/edit-script/) · [autorun-smoke-test](./skill~/autorun-smoke-test/)
 
 ## Editor script management
 

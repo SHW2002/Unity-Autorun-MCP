@@ -1,0 +1,9 @@
+interface:
+  display_name: "Unity Autorun Smoke Test"
+  short_description: "Run Unity smoke tests and assemble labeled clips"
+  default_prompt: "Use $autorun-smoke-test to run these Unity smoke-test cases and capture the key interactions."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "unity-autorun"
+      description: "Unity Autorun script execution and Game View recording"

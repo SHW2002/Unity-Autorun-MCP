@@ -99,7 +99,7 @@ namespace UnityAutorun.Mcp
                         WriteResult(id, JsonUtil.Obj(("protocolVersion", "2024-11-05"),
                             ("capabilities", JsonUtil.Obj(("tools", new JsonObject()))),
                             ("serverInfo", JsonUtil.Obj(("name", "unity-autorun"), ("version", McpVersion.Current))),
-                            ("instructions", "Read get_script_guidance before using auto-run or edit-script. Prefer a matching compiled flow. For missing coverage, compose existing exact-match dependencies with new Unity C# code. Use start_script then get_script_status until terminal. For self-tests that require leaving Play Mode, call unity_stop while the runner is idle and verify the stopped state. Bridge endpoints are discovered automatically.")));
+                            ("instructions", "Read get_script_guidance before using auto-run, edit-script or autorun-smoke-test. Prefer a matching compiled flow. For missing coverage, compose existing exact-match dependencies with new Unity C# code. Use start_script then get_script_status until terminal. For self-tests that require leaving Play Mode, call unity_stop while the runner is idle and verify the stopped state. Bridge endpoints are discovered automatically.")));
                         break;
                     case "ping": WriteResult(id, new JsonObject()); break;
                     case "tools/list": WriteResult(id, JsonUtil.Obj(("tools", McpTools.All()))); break;

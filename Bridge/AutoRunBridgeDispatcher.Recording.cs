@@ -10,7 +10,7 @@ public sealed partial class AutoRunBridgeDispatcher
         {
             case "start_recording":
                 recording = AutoRunRecordingService.Start(payload.recordingId, payload.recordingPath,
-                    payload.recordingFps, payload.recordingMaxSeconds);
+                    payload.recordingFps, payload.recordingMaxSeconds, payload.recordingCaseName);
                 break;
             case "stop_recording":
                 recording = AutoRunRecordingService.Stop(payload.recordingId);

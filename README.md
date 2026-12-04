@@ -6,7 +6,9 @@ Unity Autorun Tool 是一个 Unity Editor 自动化工具。外部 AI 根据宿�
 
 ## 近期更新（0.3.x）
 
-当前包版本为 **0.3.18**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+当前包版本为 **0.3.19**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+
+- `0.3.19` 新增 `autorun-smoke-test` 和内置录屏用例名水印，支持按用例录制热点片段并用 FFmpeg 拼接。
 
 - `0.3.18` 将脚本逻辑图改为紧凑卡片和可折叠的直角树形分支。
 
@@ -50,11 +52,11 @@ Unity Autorun Tool 是一个 Unity Editor 自动化工具。外部 AI 根据宿�
 4. 展开 `Connection > MCP Settings & Diagnostics`，在 `Tools` 点击 `Publish MCP`，生成当前 MCP Server。
 5. 在展开区的 `Install` 点击 `Select`，选择项目 `.codex` 或 Claude Code 项目 `.claude` 文件夹，依次点击 `Install MCP` 和 `Install Skills`。
 6. 如需让 Agent 在游戏/UI 自测前优先检查已有脚本，在独立的 `Agent Rules` 行点击 `Install Agent Rules`，将提示规则写入当前宿主 Unity 项目根目录的 `AGENTS.md`。这一步与客户端目录和 `Install Skills` 分开。
-7. 重新连接 AI 客户端，确认 `Bridge` 为 `Running`，`Processes` 显示对应 MCP 进程。`Versions` 分别展示 MCP、`auto-run` 和 `edit-script` 的版本和安装状态。
+7. 重新连接 AI 客户端，确认 `Bridge` 为 `Running`，`Processes` 显示对应 MCP 进程。`Versions` 展示 MCP 和各 Skill 的版本及安装状态。
 
 Bridge 随 Unity 编辑器启动，在编译和资源导入完成后自动开启；程序集重载后恢复服务并保留本次会话选用的端口。手动 `Stop` 会在当前会话内保持停止，手动 `Start` 或下次重新启动 Unity 后再次开启。
 
-`Install Skills` 批量安装 `auto-run` 和 `edit-script`。Codex 安装到所选 `.codex` 同级的 `.agents/skills/`，Claude Code 安装到 `.claude/skills/`。安装器先验证并暂存整批文件，之后备份和替换。替换失败时回滚整批，已安装版本更高时停止更新。
+`Install Skills` 批量安装 `auto-run`、`edit-script` 和 `autorun-smoke-test`。Codex 安装到所选 `.codex` 同级的 `.agents/skills/`，Claude Code 安装到 `.claude/skills/`。安装器先验证并暂存整批文件，之后备份和替换。替换失败时回滚整批，已安装版本更高时停止更新。
 
 Claude Desktop 只安装 MCP：选择包含 `claude_desktop_config.json` 的目录，点击 `Install MCP`。该客户端不会通过此目录加载本地文件系统 Skills。
 
@@ -106,7 +108,7 @@ $edit-script 修复 business.open-inventory 的金币文本读取，保持原有
 
 修改后刷新 Unity、检查编译和注册错误，使用新 `runId` 自测，并从各自声明的起点回归受影响的调用者。修正默认最多三轮，保留原起点和断言。需要停机时使用相同的自测停机流程。缺少正确起点、Unity/Bridge 不可用或调用者回归无法执行时，报告实际阻塞与未验证项。
 
-两个 Skill 均支持自动发现，也可以显式调用 `$auto-run` 或 `$edit-script`。各安装包包含完整引用文档。[auto-run](./skill~/auto-run/) · [edit-script](./skill~/edit-script/)
+使用 `$autorun-smoke-test` 执行一组冒烟用例。技能会按用例复用或补齐脚本，仅在用例热点期间录制，并把用例名烧录在左上角。有 FFmpeg 时按顺序拼接，结果在对话中总结。[auto-run](./skill~/auto-run/) · [edit-script](./skill~/edit-script/) · [autorun-smoke-test](./skill~/autorun-smoke-test/)
 
 ## 编辑器脚本管理
 

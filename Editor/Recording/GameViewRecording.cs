@@ -23,17 +23,20 @@ namespace UnityAutorun.Recording
         private readonly string _stagingPath;
         private readonly string _outputPath;
         private readonly int _fps;
+        private readonly string _caseName;
         private MediaEncoder _encoder;
         private Texture2D _pixels;
         private RecordingWatermark _watermark;
+        private RecordingCaseLabel _caseLabel;
         private int _sourceWidth;
         private int _sourceHeight;
         private long _lastFrameSlot = -1;
 
-        internal GameViewRecording(string outputPath, int fps)
+        internal GameViewRecording(string outputPath, int fps, string caseName)
         {
             _outputPath = outputPath;
             _fps = fps;
+            _caseName = caseName;
             _stagingPath = Path.Combine(Path.GetDirectoryName(outputPath),
                 ".unity-autorun-" + Guid.NewGuid().ToString("N") + ".mp4");
         }
@@ -94,6 +97,7 @@ namespace UnityAutorun.Recording
             }
 
             _watermark.BurnInto(_pixels);
+            _caseLabel?.BurnInto(_pixels);
             AddFrame(frameSlot);
         }
 
@@ -114,6 +118,7 @@ namespace UnityAutorun.Recording
                 throw new InvalidOperationException("The Game View must be at least 64 × 64 pixels.");
             _pixels = new Texture2D(width, height, TextureFormat.RGBA32, false);
             _watermark = new RecordingWatermark(width, height);
+            if (!string.IsNullOrEmpty(_caseName)) _caseLabel = new RecordingCaseLabel(_caseName, width, height);
             _encoder = new MediaEncoder(_stagingPath, new VideoTrackAttributes
             {
                 width = (uint)width,

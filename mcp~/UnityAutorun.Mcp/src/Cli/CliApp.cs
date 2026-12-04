@@ -55,7 +55,7 @@ namespace UnityAutorun.Mcp
                     tool = "start_recording";
                     payload = JsonUtil.Obj(("recordingId", Read(args, "--recording")),
                         ("path", Read(args, "--path")), ("fps", ReadInt(args, "--fps", 30)),
-                        ("maxSeconds", ReadInt(args, "--max-seconds", 60)));
+                        ("maxSeconds", ReadInt(args, "--max-seconds", 60)), ("caseName", Read(args, "--case-name")));
                     break;
                 case "recording-status":
                     tool = "get_recording_status";
@@ -155,7 +155,7 @@ namespace UnityAutorun.Mcp
                 + "  wait-ui-state --query Path [--property value] [--comparison equals] [--expected Value] [--timeout-ms 10000]\n"
                 + "  click [--name Name] [--text Text] [--framework ugui|fairygui]\n"
                 + "  run-sequence --json-file actions.json\n"
-                + "  start-recording --recording UUID [--path ProjectRelative.mp4] [--fps 30] [--max-seconds 60]\n"
+                + "  start-recording --recording UUID [--path ProjectRelative.mp4] [--fps 30] [--max-seconds 60] [--case-name NAME]\n"
                 + "  recording-status --recording UUID\n"
                 + "  stop-recording --recording UUID\n"
                 + "  script-guidance\n"

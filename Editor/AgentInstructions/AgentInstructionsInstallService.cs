@@ -19,11 +19,13 @@ public static class AgentInstructionsInstallService
 {
     public const string BeginMarker = "<!-- unity-autorun:agent-instructions:begin -->";
     public const string EndMarker = "<!-- unity-autorun:agent-instructions:end -->";
-    public const int Version = 3;
+    public const int Version = 4;
     private const string VersionPrefix = "<!-- unity-autorun:agent-instructions:version=";
     private const string Instructions = @"## Unity Autorun self-testing
 
-Use `auto-run` when a task requires Unity gameplay or UI actions for self-testing:
+Use `autorun-smoke-test` for a Unity smoke-test suite. Capture only each case's key execution windows with the built-in Game View recorder and pass the case name as a label. Stitch the clips in order when FFmpeg is available and summarize results in the conversation.
+
+Use `auto-run` when another task requires Unity gameplay or UI actions for self-testing:
 
 1. Read `get_script_guidance`, query `list_scripts`, and inspect candidates with `get_script(includeSource=true)`. Match the declared starting state, complete business flow, required parameters, dependencies, and observable final assertions. A shared target name or partial overlap does not establish a suitable test. For `preparePlayMode=true`, evaluate the declared business start after runner preparation.
 2. Run a compiled, valid script that covers the complete test and verify its terminal result and assertions. Respect run-only requests and requests to execute a specific existing script.

@@ -23,6 +23,7 @@ namespace UnityAutorun.Mcp.Tests
             ("script source reads stay inside generated directory", TestSourceBoundary),
             ("start_script normalizes parameters and preserves retry IDs", TestScriptRequests),
             ("MCP preserves root preparation metadata without a new start argument", TestScriptPreparationMetadata),
+            ("recording forwards an optional smoke-test case label", TestRecordingCaseLabel),
             ("status polling preserves terminal failure detail", TestStatusPolling),
             ("MCP framed UTF-8 and JSONL protocol share the contract", TestProtocol),
             ("script guidance describes strict flows and current APIs", TestGuidance),
@@ -323,6 +324,24 @@ namespace UnityAutorun.Mcp.Tests
             AssertFalse(schema["properties"].AsObject().ContainsKey("preparePlayMode"), "Start schema exposes compiled metadata as a caller setting.");
         }
 
+        private static void TestRecordingCaseLabel()
+        {
+            JsonNode schema = McpTools.All().First(tool => Text(tool.AsObject(), "name") == "start_recording")["inputSchema"];
+            AssertEqual("string", schema["properties"]["caseName"]["type"].GetValue<string>(), "Recording label schema is missing.");
+            AssertEqual("recordingId", string.Join(",", schema["required"].AsArray().Select(item => item.GetValue<string>())), "Existing recordings should not require a label.");
+            const string label = "背包 · 使用道具";
+            var dispatcher = new ToolDispatcher((command, payload) =>
+            {
+                AssertEqual("start_recording", command, "Wrong recording command.");
+                return Task.FromResult<JsonNode>(JsonUtil.Obj(("caseName", Text(payload, "recordingCaseName"))));
+            });
+            string recordingId = Guid.NewGuid().ToString("N");
+            JsonNode labeled = dispatcher.DispatchAsync("start_recording", JsonUtil.Obj(("recordingId", recordingId), ("caseName", label))).GetAwaiter().GetResult();
+            AssertEqual(label, Text(labeled.AsObject(), "caseName"), "The Bridge did not receive the case label.");
+            JsonNode unlabeled = dispatcher.DispatchAsync("start_recording", JsonUtil.Obj(("recordingId", recordingId))).GetAwaiter().GetResult();
+            AssertTrue(string.IsNullOrEmpty(Text(unlabeled.AsObject(), "caseName")), "An ordinary recording received an unexpected label.");
+        }
+
         private static void TestProtocol()
         {
             string initialize = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}\n";
@@ -355,7 +374,7 @@ namespace UnityAutorun.Mcp.Tests
                 JsonObject data = ScriptGuidance.Get()["data"].AsObject();
                 AssertEqual(ProjectPaths.GeneratedScriptsRelativePath, Text(data, "scriptDirectory"), "Guidance uses the wrong host directory.");
                 AssertEqual(ProjectPaths.LegacyGeneratedScriptsRelativePath, Text(data, "legacyScriptDirectory"), "Guidance omits the compatible legacy source directory.");
-                AssertEqual("auto-run,edit-script", string.Join(",", data["skills"].AsArray().Select(value => value.GetValue<string>())), "Guidance has obsolete skill names.");
+                AssertEqual("auto-run,edit-script,autorun-smoke-test", string.Join(",", data["skills"].AsArray().Select(value => value.GetValue<string>())), "Guidance has obsolete skill names.");
                 string contract = data.ToJsonString();
                 AssertTrue(contract.Contains("CheckPreconditions") && contract.Contains("Never edit reused scripts"), "Strict business-flow contract is missing.");
                 AssertTrue(ScriptGuidance.Template.Contains("AutoRunScriptKind.Business") && ScriptGuidance.Template.Contains("context.Call"), "Template omits runtime composition.");

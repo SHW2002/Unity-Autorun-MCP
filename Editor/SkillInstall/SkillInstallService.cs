@@ -36,7 +36,7 @@ public static class SkillInstallService
 {
     public const string SkillName = "auto-run";
     public const string VersionFileName = "skill-version.json";
-    private static readonly string[] Names = { SkillName, "edit-script" };
+    private static readonly string[] Names = { SkillName, "edit-script", "autorun-smoke-test" };
     private static readonly string[] LegacyNames = { "unity-autorun", "gen-script", "run-script" };
 
     public static List<SkillInstallStatus> GetStatuses(string targetFolder)

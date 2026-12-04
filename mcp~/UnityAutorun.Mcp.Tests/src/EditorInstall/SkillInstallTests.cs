@@ -8,7 +8,7 @@ namespace UnityAutorun.Mcp.Tests
 {
     internal static class SkillInstallTests
     {
-        private static readonly string[] Names = { "auto-run", "edit-script" };
+        private static readonly string[] Names = { "auto-run", "edit-script", "autorun-smoke-test" };
 
         public static IEnumerable<(string Name, Action Test)> Cases()
         {
@@ -20,6 +20,7 @@ namespace UnityAutorun.Mcp.Tests
             yield return ("a second-package staging failure preserves every installed skill", StagingFailure);
             yield return ("an auto-run exchange failure preserves the previous bundle", () => ExchangeFailure("auto-run"));
             yield return ("an edit-script exchange failure rolls back the earlier auto-run exchange", () => ExchangeFailure("edit-script"));
+            yield return ("a smoke-test exchange failure rolls back both earlier exchanges", () => ExchangeFailure("autorun-smoke-test"));
         }
 
         private static void InstallsAll(string clientFolder)

@@ -10,6 +10,7 @@ namespace UnityAutorun.Recording
     public sealed class AutoRunRecordingStatus
     {
         public string recordingId;
+        public string caseName;
         public string state;
         public string code;
         public string message;
@@ -64,13 +65,17 @@ namespace UnityAutorun.Recording
         internal static AutoRunRecordingStatus Latest => _active ??
             (History.items.Count == 0 ? null : History.items[0]);
 
-        internal static AutoRunRecordingStatus Start(string recordingId, string path, int fps, int maxSeconds)
+        internal static AutoRunRecordingStatus Start(string recordingId, string path, int fps, int maxSeconds,
+            string caseName = null)
         {
             if (!Guid.TryParse(recordingId, out Guid id))
                 return Error("invalid_recording_id", "recordingId must be a UUID.");
             recordingId = id.ToString("N");
             if (fps < 1 || fps > 60 || maxSeconds < 1 || maxSeconds > 600)
                 return Error("invalid_recording_options", "Use 1–60 fps and a limit of 1–600 seconds.");
+            caseName = (caseName ?? "").Trim();
+            if (caseName.Length > 120 || Array.Exists(caseName.ToCharArray(), char.IsControl))
+                return Error("invalid_recording_options", "Use a single-line case name of up to 120 characters.");
 
             string destination;
             try { destination = ResolveOutputPath(path, recordingId); }
@@ -80,7 +85,8 @@ namespace UnityAutorun.Recording
             {
                 // A retry may arrive after the file is written; check the original request before touching disk.
                 if (previous.fps == fps && previous.maxSeconds == maxSeconds
-                    && string.Equals(previous.outputPath, destination, PathComparison))
+                    && string.Equals(previous.outputPath, destination, PathComparison)
+                    && string.Equals(previous.caseName ?? "", caseName, StringComparison.Ordinal))
                     return previous;
                 return Error("recording_id_conflict", "This recording ID was used with different settings.");
             }
@@ -98,7 +104,7 @@ namespace UnityAutorun.Recording
                 CheckOutputDirectory(destination);
                 if (File.Exists(destination)) return Error("recording_file_exists", "Choose a new output file; recordings never overwrite files.");
                 Directory.CreateDirectory(Path.GetDirectoryName(destination));
-                _writer = new GameViewRecording(destination, fps);
+                _writer = new GameViewRecording(destination, fps, caseName);
             }
             catch (Exception exception) { return Error("recording_start_failed", exception.Message); }
 
@@ -109,7 +115,7 @@ namespace UnityAutorun.Recording
             {
                 recordingId = recordingId, state = "waiting_for_frame", code = "ok",
                 message = "Waiting for the Game View to render.", fps = fps, maxSeconds = maxSeconds,
-                outputPath = destination
+                outputPath = destination, caseName = caseName
             };
             EditorApplication.update += Update;
             view.Repaint();
