@@ -1,6 +1,6 @@
 # Unity C# Script Contract
 
-The connected MCP's `get_script_guidance` is authoritative for the current version. This reference is self-contained within the installed Skill.
+Use the connected MCP's schemas for the current API. This reference is self-contained within the installed Skill.
 
 ## Unity assembly placement
 

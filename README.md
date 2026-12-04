@@ -6,7 +6,9 @@ Unity Autorun Tool 是一个 Unity Editor 自动化工具。外部 AI 根据宿�
 
 ## 近期更新（0.3.x）
 
-当前包版本为 **0.3.13**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+当前包版本为 **0.3.14**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+
+- `0.3.14` 将脚本生成和执行合并为 `auto-run`，优先复用，按需串联流程树，并支持在自测需要时退出 Play Mode。
 
 - `0.3.13` 修复 Game View 录屏画面上下颠倒的问题，在烧录水印前校正帧方向。
 
@@ -20,7 +22,7 @@ Unity Autorun Tool 是一个 Unity Editor 自动化工具。外部 AI 根据宿�
 
 - `0.3.5`：Bridge 默认随编辑器启动并在重载后恢复；保留旧配置窗口访问的 `_scriptSearch` 序列化字段，修复配置应用中断导致运行参数为空的问题；完善配置生成、自测和 UPM 版本交付规范。
 
-- 三个独立 Skill 分别负责生成并自测、维护已有脚本和执行：`gen-script`、`edit-script`、`run-script`；可将“自测先检查已有脚本”的规则安装到宿主 `AGENTS.md`。
+- `auto-run` 优先复用已有脚本，按需补齐流程并自测。`edit-script` 维护指定的已有脚本。自测规则可安装到宿主 `AGENTS.md`。
 - 脚本面板集中展示运行入口、步骤日志与结果；冷启动脚本声明 `PreparePlayMode=true` 后可直接 `Start Game & Run`，结束或失败保留游戏现场。
 - 脚本可声明宿主配置菜单，在面板中提供“打开配置界面”入口，方便运行前检查业务配置。
 - 默认运行截图存放在工具的临时目录，后续默认截图会清理过期和超量文件；需要长期保留的证据可显式指定保存路径。
@@ -40,11 +42,11 @@ Unity Autorun Tool 是一个 Unity Editor 自动化工具。外部 AI 根据宿�
 4. 展开 `Connection > MCP Settings & Diagnostics`，在 `Tools` 点击 `Publish MCP`，生成当前 MCP Server。
 5. 在展开区的 `Install` 点击 `Select`，选择项目 `.codex` 或 Claude Code 项目 `.claude` 文件夹，依次点击 `Install MCP` 和 `Install Skills`。
 6. 如需让 Agent 在游戏/UI 自测前优先检查已有脚本，在独立的 `Agent Rules` 行点击 `Install Agent Rules`，将提示规则写入当前宿主 Unity 项目根目录的 `AGENTS.md`。这一步与客户端目录和 `Install Skills` 分开。
-7. 重新连接 AI 客户端，确认 `Bridge` 为 `Running`，`Processes` 显示对应 MCP 进程。`Versions` 分别展示 MCP、`gen-script`、`edit-script`、`run-script` 的版本和安装状态。
+7. 重新连接 AI 客户端，确认 `Bridge` 为 `Running`，`Processes` 显示对应 MCP 进程。`Versions` 分别展示 MCP、`auto-run` 和 `edit-script` 的版本和安装状态。
 
 Bridge 随 Unity 编辑器启动，在编译和资源导入完成后自动开启；程序集重载后恢复服务并保留本次会话选用的端口。手动 `Stop` 会在当前会话内保持停止，手动 `Start` 或下次重新启动 Unity 后再次开启。
 
-`Install Skills` 一次安装三个独立 Skill：Codex 安装到所选 `.codex` 同级的 `.agents/skills/`，Claude Code 安装到 `.claude/skills/`。安装器先验证并暂存整批文件，之后备份和替换；任一替换失败会回滚整批，已安装版本高于随包版本时拒绝覆盖。旧的 `unity-autorun` Skill 会保留并提示手动检查、卸载，避免删除用户定制内容。
+`Install Skills` 批量安装 `auto-run` 和 `edit-script`。Codex 安装到所选 `.codex` 同级的 `.agents/skills/`，Claude Code 安装到 `.claude/skills/`。安装器先验证并暂存整批文件，之后备份和替换。替换失败时回滚整批，已安装版本更高时停止更新。
 
 Claude Desktop 只安装 MCP：选择包含 `claude_desktop_config.json` 的目录，点击 `Install MCP`。该客户端不会通过此目录加载本地文件系统 Skills。
 
@@ -54,9 +56,9 @@ Claude Desktop 只安装 MCP：选择包含 `claude_desktop_config.json` 的目�
 
 工具修复在本工具工程中完成并发布版本，宿主只通过 UPM（Unity Package Manager）更新已发布的 Git 标签或注册表版本。禁止把改动部署到宿主 `LocalPkg`、`LocalPackages`、嵌入式包、`Assets` 或 `Library/PackageCache`，禁止覆盖包源码或 DLL，也不能使用 `file:` 路径、目录链接等本地源码引用代替版本更新。未发布的修复和未经 UPM 更新验证的宿主状态必须明确标记，不能以本地补丁声称版本修复已生效。
 
-更新 Unity 包并等待编译后，重新 `Publish MCP`，在原客户端目标更新三个 Skills，再按需点击 `Update Agent Rules` 或 `Install Agent Rules`，重新连接客户端并核对各组件状态。包、MCP、Bridge 与各 Skill 独立展示版本，不要求版本号完全相同。
+更新 Unity 包并等待编译后，重新 `Publish MCP`，在原客户端目标更新 Skills，再按需点击 `Update Agent Rules` 或 `Install Agent Rules`，重新连接客户端并核对各组件状态。包、MCP、Bridge 与各 Skill 独立展示版本。
 
-旧导航图、`gen-nav` 和手动 XML 导航入口已移除；安装器保留旧 `unity-autorun` Skill，需检查用户定制后手动卸载，避免旧提示继续调用已移除工具。已有导航数据、旧脚本目录和旧截图不会静默迁移或删除，新业务流程使用三个脚本 Skills。
+安装器保留已安装的旧 `unity-autorun`、`gen-script` 和 `run-script`。升级时检查其中的定制内容，再手动卸载旧技能。旧导航图、`gen-nav` 和手动 XML 导航入口已移除，已有导航数据、旧脚本目录和旧截图仍保留在原处。
 
 ## 宿主 Agent Rules 与自测选择
 
@@ -64,15 +66,15 @@ Claude Desktop 只安装 MCP：选择包含 `claude_desktop_config.json` 的目�
 
 规则使用固定标记 `<!-- unity-autorun:agent-instructions:begin -->` 和 `<!-- unity-autorun:agent-instructions:end -->` 包围，并带有区块版本。文件或区块不存在时创建/追加；更新只替换这两个标记之间的管理区块，保留区块外的用户规则。重复标记、单侧缺失、顺序错误或更高版本会报告错误，不会覆盖文件。
 
-规则要求 Agent 在需要游戏/UI 操作自测时，先通过 `list_scripts` 与 `get_script(includeSource=true)` 核对已有脚本的起点、完整流程、断言、参数和依赖。找到匹配且有效的脚本就直接用 `run-script` 执行；找不到时不得静默新建，可以询问是否需要创建自测脚本。用户已明确要求创建或调用 `gen-script` 时不重复确认。MCP、Unity 或 Bridge 无法调用属于检查阻塞，不能据此声称没有匹配脚本。起点不匹配或运行失败时保留现场并报告证据，不能自行改流程、弱化断言或重置游戏。
+规则要求 Agent 在游戏/UI 自测时使用 `auto-run`。先通过 `list_scripts` 与 `get_script(includeSource=true)` 检查已有脚本。MCP、Unity 或 Bridge 无法调用时报告检查阻塞。发现的匹配脚本无效或所需起点不可达时，报告实际原因和证据。
 
-## 生成并自测脚本
+## 自动运行并自测
 
 ```text
-$gen-script 从启动游戏后的主界面打开背包，验证金币文本非空，并保存截图
+$auto-run 从启动游戏后的主界面打开背包，验证金币文本非空，并保存截图
 ```
 
-`gen-script` 先明确起点、业务流程、参数与成功断言，检查已有业务脚本与基础脚本，再在宿主项目的 `Assets/Editor/AutorunScripts/` 中创建 C# 源文件。生成代码通过 Unity 编译后会运行自测，失败时默认最多三轮修正，修正范围仅限本次生成的代码。
+`auto-run` 查找起点、完整流程、参数、断言和依赖都匹配的已有脚本，找到就直接运行。覆盖不足时优先复用完整匹配的业务片段和基础步骤，在 `Assets/Editor/AutorunScripts/` 中只编写缺失步骤和连接它们所需的根脚本。通过声明 `Dependencies`、按顺序调用 `context.Call`，并显式传递子脚本参数来串起流程树。Unity 编译后自测整条流程，默认最多三轮修正，范围限于本次生成的代码。
 
 旧目录 `Assets/AutorunScripts/Editor/` 的脚本仍可发现、读取和管理，新脚本统一生成到 Editor 目录。工具不会自动迁移已有文件；移动脚本时应通过 `AssetDatabase` 保留 `.meta` 和 GUID。
 
@@ -80,25 +82,21 @@ $gen-script 从启动游戏后的主界面打开背包，验证金币文本非�
 
 每个业务脚本必须声明 `Preconditions` 并实现 `CheckPreconditions`。起点不符会在执行动作前失败，不会自动选择另一条流程。冷启动脚本在 attribute 中声明 `PreparePlayMode = true`，运行器会先进入 Play Mode，再检查实际场景/UI 起点；GUI 和 MCP 均无需额外勾选启动选项。脚本声明并调用 `start-play-mode` 基础脚本来复用准备校验步骤。普通脚本仍可由调用方显式选择 `ensurePlayMode=true`，其默认值保持 false；子脚本的准备声明不会隐式启动父流程或切换执行中的 Play Mode。
 
+冷启动、复测或最终断言需要停机时，先收集已有结果和证据，再在运行器空闲时通过 `unity_stop` 退出 Play Mode。通过 `unity_status` 确认已停止且空闲后，再检查下一次测试的起点。
+
+指定已有脚本的执行请求也使用 `$auto-run`，例如 `$auto-run 只运行 business.open-inventory，验证最终 UI 状态`。
+
 ## 修改已有脚本
 
 ```text
 $edit-script 修复 business.open-inventory 的金币文本读取，保持原有起点、背包打开流程和金币非空断言，编译自测并检查受影响的调用者
 ```
 
-`edit-script` 读取指定的已有业务脚本、依赖和反向调用者，确认维护范围，检查 `unity_status.data.scriptRunStateAvailable=true`、`data.hasActiveScriptRun=false` 且 `data.isCompiling=false` 后才修改或刷新；已有运行、编译或暂不可用时等待，持续缺失/不可用时报告阻塞，不能将未知状态当成空闲。它保持原有起点、完整流程与目标契约，仅编辑指定脚本；不能修改复用依赖或基础脚本来凑流程。不同起点、流程或目标需要由 `gen-script` 创建独立 ID 和文件，未获创建授权时先询问。
+`edit-script` 读取指定的已有业务脚本、依赖和反向调用者。确认 `unity_status.data.scriptRunStateAvailable=true`、`data.hasActiveScriptRun=false` 且 `data.isCompiling=false` 后才修改或刷新。已有运行、正在编译或暂不可用时等待，持续缺失或不可用时报告阻塞。它只编辑指定脚本并保持原有起点、完整流程与目标契约。用户要求不同起点、流程或目标时，使用 `auto-run` 创建独立 ID 和文件。
 
-修改后刷新 Unity、检查编译和注册错误，使用新 `runId` 自测，并从各自声明的起点回归受影响的调用者。修正默认最多三轮，不放宽起点或断言。缺少正确起点、Unity/Bridge 不可用或调用者回归无法执行时，报告实际阻塞与未验证项；不会取消已有运行、自动重置或停止游戏。
+修改后刷新 Unity、检查编译和注册错误，使用新 `runId` 自测，并从各自声明的起点回归受影响的调用者。修正默认最多三轮，保留原起点和断言。需要停机时使用相同的自测停机流程。缺少正确起点、Unity/Bridge 不可用或调用者回归无法执行时，报告实际阻塞与未验证项。
 
-## 运行已有脚本
-
-```text
-$run-script 运行刚才生成的背包脚本，验证最终 UI 状态
-```
-
-`run-script` 查找并检查已有脚本的起点、依赖和参数，然后运行、等待最终结果并核对断言。它不会生成或修改任何脚本。找不到匹配流程、起点不符或断言失败时，返回具体原因和运行证据。
-
-三个 Skill 均支持正常自动发现，也可以显式使用 `$gen-script`、`$edit-script`、`$run-script`。仓库中的独立安装包位于 [`skill~/gen-script/`](./skill~/gen-script/)、[`skill~/edit-script/`](./skill~/edit-script/) 和 [`skill~/run-script/`](./skill~/run-script/)，各自包含完整引用文档，不依赖安装源中的其他目录。
+两个 Skill 均支持自动发现，也可以显式调用 `$auto-run` 或 `$edit-script`。各安装包包含完整引用文档。[auto-run](./skill~/auto-run/) · [edit-script](./skill~/edit-script/)
 
 ## 编辑器脚本管理
 
@@ -260,7 +258,7 @@ MCP 的 .NET 测试不会编译 Unity Editor 代码或宿主生成脚本；实�
 - 起点不符：按脚本声明准备同一实际起点，或生成一个不同流程的独立脚本；不要修改共享脚本来掩盖差异。
 - 按钮无法点击：检查当前层级、遮挡、可交互状态、EventSystem 和精确选择器。
 - 运行中重载或停止游戏：查看保留的终止结果；执行器不会自动恢复任意迭代器或重放动作。
-- Skill 仍使用旧工具：更新 `gen-script`、`edit-script`、`run-script` 并检查旧 `unity-autorun` 的客户端安装目录，保留定制后手动卸载旧 Skill。
+- Skill 仍使用旧工具时，安装 `auto-run`、更新 `edit-script` 和 Agent Rules，检查旧技能的定制内容后手动卸载。
 - Agent Rules 状态错误：检查宿主根目录 `AGENTS.md` 中的 begin/end 标记是否成对且唯一，不要删除区块外的用户规则；高版本规则需使用支持该版本的工具更新。
 - 配置入口未出现：确认所选脚本声明了非空的公开静态 `ConfigurationMenuPath` 字符串属性并已编译刷新；打开失败时检查宿主对应 `[MenuItem]` 路径。
 - 历史截图路径失效：默认截图是临时产物，后续默认截图会按时间和数量清理；需长期保留时使用临时目录外的显式路径。

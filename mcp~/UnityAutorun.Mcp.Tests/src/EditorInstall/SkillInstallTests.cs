@@ -8,17 +8,18 @@ namespace UnityAutorun.Mcp.Tests
 {
     internal static class SkillInstallTests
     {
-        private static readonly string[] Names = { "gen-script", "edit-script", "run-script" };
+        private static readonly string[] Names = { "auto-run", "edit-script" };
 
         public static IEnumerable<(string Name, Action Test)> Cases()
         {
-            yield return ("Codex installs all three self-contained skills in .agents/skills", () => InstallsAll(".codex"));
-            yield return ("Claude Code installs all three self-contained skills in .claude/skills", () => InstallsAll(".claude"));
+            yield return ("Codex installs the self-contained skills in .agents/skills", () => InstallsAll(".codex"));
+            yield return ("Claude Code installs the self-contained skills in .claude/skills", () => InstallsAll(".claude"));
+            yield return ("auto-run upgrade reports and preserves retired skills", PreservesRetiredSkills);
             yield return ("newer installed edit-script blocks the entire skill batch", NewerEditBlocksBatch);
-            yield return ("a damaged third skill prevents writing any package in the batch", DamagedThirdPackage);
-            yield return ("a third-package staging failure preserves every installed skill", StagingFailure);
-            yield return ("an edit-script exchange failure rolls back the earlier gen-script exchange", () => ExchangeFailure("edit-script"));
-            yield return ("a run-script exchange failure rolls back both gen-script and edit-script", () => ExchangeFailure("run-script"));
+            yield return ("a damaged second skill prevents writing any package in the batch", DamagedSecondPackage);
+            yield return ("a second-package staging failure preserves every installed skill", StagingFailure);
+            yield return ("an auto-run exchange failure preserves the previous bundle", () => ExchangeFailure("auto-run"));
+            yield return ("an edit-script exchange failure rolls back the earlier auto-run exchange", () => ExchangeFailure("edit-script"));
         }
 
         private static void InstallsAll(string clientFolder)
@@ -26,7 +27,7 @@ namespace UnityAutorun.Mcp.Tests
             WithFixture(clientFolder, fixture =>
             {
                 List<SkillInstallStatus> missing = SkillInstallService.GetStatuses(fixture.Target);
-                Assert(missing.Select(status => status.Name).SequenceEqual(Names), "Status does not expose the complete three-skill bundle.");
+                Assert(missing.Select(status => status.Name).SequenceEqual(Names), "Status does not expose the complete skill bundle.");
                 Assert(missing.All(status => status.IsTargetValid && !status.IsInstalled), "Initial client status is incorrect.");
                 Assert(!Directory.Exists(fixture.InstallRoot), "Reading status created a client install directory.");
                 Assert(SkillInstallService.Install(fixture.Target, out string message), "Batch install failed: " + message);
@@ -46,6 +47,26 @@ namespace UnityAutorun.Mcp.Tests
             });
         }
 
+        private static void PreservesRetiredSkills()
+        {
+            foreach (string name in new[] { "gen-script", "run-script" })
+            {
+                WithFixture(".codex", fixture =>
+                {
+                    Assert(!SkillInstallService.HasLegacySkill(fixture.Target), "Fresh target reported an older skill.");
+                    string path = Path.Combine(fixture.InstallRoot, name);
+                    Directory.CreateDirectory(path);
+                    File.WriteAllText(Path.Combine(path, "SKILL.md"), "custom " + name);
+                    Dictionary<string, byte[]> original = Snapshot(path);
+                    Assert(SkillInstallService.HasLegacySkill(fixture.Target), "Retired skill was not detected: " + name);
+                    Assert(SkillInstallService.Install(fixture.Target, out string message), "Upgrade failed: " + message);
+                    Assert(message.Contains("uninstall retired Skills manually"), "Upgrade did not report the retired skill: " + name);
+                    Assert(SkillInstallService.GetStatus(fixture.Target).IsCurrent, "Upgrade did not install auto-run.");
+                    AssertSame(original, path, "Upgrade altered a retired skill: " + name);
+                });
+            }
+        }
+
         private static void NewerEditBlocksBatch()
         {
             WithFixture(".codex", fixture =>
@@ -62,15 +83,15 @@ namespace UnityAutorun.Mcp.Tests
             });
         }
 
-        private static void DamagedThirdPackage()
+        private static void DamagedSecondPackage()
         {
             WithFixture(".claude", fixture =>
             {
                 // Validation must inspect the complete batch before creating any destination.
-                File.Delete(Path.Combine(fixture.ToolRoot, "skill~", "run-script", "SKILL.md"));
-                Assert(!SkillInstallService.Install(fixture.Target, out string message), "Installer accepted an incomplete third package.");
-                Assert(message.Contains("run-script"), "Incomplete package refusal did not identify the third Skill.");
-                Assert(!Directory.Exists(fixture.InstallRoot), "Earlier packages were installed before third-package validation failed.");
+                File.Delete(Path.Combine(fixture.ToolRoot, "skill~", "edit-script", "SKILL.md"));
+                Assert(!SkillInstallService.Install(fixture.Target, out string message), "Installer accepted an incomplete second package.");
+                Assert(message.Contains("edit-script"), "Incomplete package refusal did not identify the second Skill.");
+                Assert(!Directory.Exists(fixture.InstallRoot), "An earlier package was installed before second-package validation failed.");
                 Assert(!Directory.GetFiles(fixture.HostRoot, "*", SearchOption.AllDirectories).Any(), "Invalid batch wrote files into the client project.");
                 AssertNoStaging(fixture.HostRoot);
             });
@@ -83,10 +104,10 @@ namespace UnityAutorun.Mcp.Tests
             {
                 SeedInstalled(fixture);
                 Dictionary<string, byte[]> original = Snapshot(fixture.InstallRoot);
-                string source = Path.Combine(fixture.ToolRoot, "skill~", "run-script", "SKILL.md");
+                string source = Path.Combine(fixture.ToolRoot, "skill~", "edit-script", "SKILL.md");
                 using (new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.None))
                 {
-                    Assert(!SkillInstallService.Install(fixture.Target, out string message), "Installer succeeded despite unreadable third-package content.");
+                    Assert(!SkillInstallService.Install(fixture.Target, out string message), "Installer succeeded despite unreadable second-package content.");
                     Assert(!string.IsNullOrEmpty(message), "Staging failure has no diagnostic.");
                 }
                 AssertSame(original, fixture.InstallRoot, "Staging failure changed a previously installed Skill.");
@@ -187,7 +208,7 @@ namespace UnityAutorun.Mcp.Tests
         {
             for (DirectoryInfo directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
                 if (Names.All(name => File.Exists(Path.Combine(directory.FullName, "skill~", name, "SKILL.md")))) return directory.FullName;
-            throw new InvalidOperationException("Cannot find the repository's three bundled Skills for installer tests.");
+            throw new InvalidOperationException("Cannot find the repository's bundled Skills for installer tests.");
         }
 
         private static void CopyDirectory(string source, string destination)

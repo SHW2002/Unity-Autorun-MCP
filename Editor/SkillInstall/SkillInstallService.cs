@@ -34,9 +34,10 @@ public sealed class SkillInstallStatus
 
 public static class SkillInstallService
 {
-    public const string SkillName = "gen-script";
+    public const string SkillName = "auto-run";
     public const string VersionFileName = "skill-version.json";
-    private static readonly string[] Names = { "gen-script", "edit-script", "run-script" };
+    private static readonly string[] Names = { SkillName, "edit-script" };
+    private static readonly string[] LegacyNames = { "unity-autorun", "gen-script", "run-script" };
 
     public static List<SkillInstallStatus> GetStatuses(string targetFolder)
     {
@@ -120,7 +121,7 @@ public static class SkillInstallService
         }
         CleanupEmptyDirectories(plans);
         message = "Installed " + string.Join(", ", Names) + " for " + plans[0].Status.ClientName + ".";
-        if (HasLegacySkill(targetFolder)) message += " Legacy unity-autorun was preserved; uninstall it manually after reviewing custom changes.";
+        if (HasLegacySkill(targetFolder)) message += " Older Unity Autorun Skills were preserved. Review custom changes and uninstall retired Skills manually.";
         if (warnings.Count > 0) message += " Backup cleanup skipped: " + string.Join("; ", warnings.ToArray());
         return true;
     }
@@ -129,7 +130,8 @@ public static class SkillInstallService
     {
         string client, directory, error;
         if (!TryResolveInstallDirectory(targetFolder, SkillName, out client, out directory, out error)) return false;
-        return File.Exists(Path.Combine(Path.GetDirectoryName(directory), "unity-autorun", "SKILL.md"));
+        string skillsDirectory = Path.GetDirectoryName(directory);
+        return Array.Exists(LegacyNames, name => File.Exists(Path.Combine(skillsDirectory, name, "SKILL.md")));
     }
     public static bool TryResolveInstallDirectory(string targetFolder, out string clientName, out string installDirectory, out string error)
     { return TryResolveInstallDirectory(targetFolder, SkillName, out clientName, out installDirectory, out error); }

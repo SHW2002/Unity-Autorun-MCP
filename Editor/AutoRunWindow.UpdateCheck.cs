@@ -43,7 +43,7 @@ public partial class AutoRunWindow
         }
         if (_hasLegacySkill)
         {
-            EditorGUILayout.HelpBox("Legacy unity-autorun is still installed. Review custom changes and uninstall it manually; this installer preserves it.", MessageType.Info);
+            EditorGUILayout.HelpBox("Older Unity Autorun Skills are still installed. Review custom changes and manually uninstall retired Skills (unity-autorun, gen-script, run-script).", MessageType.Info);
         }
 
         ResponsiveRow updates = BeginResponsiveRow(8f);

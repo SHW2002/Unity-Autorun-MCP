@@ -1,0 +1,9 @@
+interface:
+  display_name: "Auto Run Unity"
+  short_description: "Reuse, compose and verify Unity automation scripts"
+  default_prompt: "Use $auto-run to run this Unity flow, reusing existing scripts and adding any missing steps."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "unity-autorun"
+      description: "Unity Autorun script discovery, compilation and execution tools"

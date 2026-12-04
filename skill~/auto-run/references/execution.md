@@ -1,0 +1,15 @@
+# Unity Autorun execution and self-test
+
+Use `start_script` with the selected ID, a caller-generated `runId`, an explicit timeout, and `parameters` as a JSON object or JSON string with string values. `parametersJson` is an alternative input. A root `preparePlayMode=true` automatically prepares Play Mode before business preconditions. Caller `ensurePlayMode=true` can request applicable preparation, while false leaves the root declaration in effect. Dependency metadata never enables preparation. An absent post-start UI while stopped does not disprove the root's post-preparation start. When evidence disproves the required start, report the observed mismatch. A runner-generated `precondition_failed` requires an actual run.
+
+Poll `get_script_status` for `data.scriptRun.terminal=true` and collect the state, code, call stack, dependency outcomes, logs and artifacts even if `ok=false`. Keep the same ID for transport retries of the same request and use a fresh ID for each intentional rerun. Cancel only on request. During an active run, leave Play Mode and source alone. Report mid-run domain reload or a lost start as it occurred.
+
+Verify the declared assertions and gather extra evidence with narrow `get_ui_state` or `wait_for_ui_state` queries as needed. Structured UIState is evidence for observed uGUI and supported TextMeshPro values. Review a requested visual result from actual images and use verified host assertions for other business state. Sensitive values remain masked unless the user authorizes reading them.
+
+For requested video evidence, prefer the built-in Game View recorder. In unpaused Play Mode with the Game View visible, call `start_recording` with a UUID and wait for `get_recording_status` to report `data.recording.state=recording` before the actions to capture. Call `stop_recording` with the same UUID after the actions, including after failure. Report `outputPath` when the recording state is `completed`, or describe any missing coverage. Keep recording orchestration outside business code.
+
+## Test with Play Mode stopped
+
+Use `unity_stop` when a self-test requires a stopped editor before execution, between attempts, or as its required final state. Save any prior run result, requested UI evidence and recording before stopping. If a test deliberately ends in Edit Mode, verify its Play Mode assertion after stopping. First confirm `unity_status.data.scriptRunStateAvailable=true`, `data.hasActiveScriptRun=false` and `data.isCompiling=false`. Wait after `unity_stop` for the Bridge to reconnect as needed and for `unity_status` to confirm `data.isPlaying=false` and the same idle conditions. Recheck the declared test start and use a fresh run ID for the next execution.
+
+Run completion, failure, timeout and cancellation leave the game state in place. Keep self-test stops outside the business iterator. Use the built-in `stop-play-mode` in the script only when an explicit terminal stop is part of its business contract. An in-game starting state still requires the declared scene/UI, even after a stop and restart. If that state cannot be reached through the requested flow, report the test as blocked.
