@@ -6,7 +6,9 @@ Unity Autorun Tool automates Unity Editor workflows using reusable C# business s
 
 ## Recent updates (0.3.x)
 
-The current package version is **0.3.19**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+The current package version is **0.3.20**. Workflows use compiled C# scripts with explicit starting conditions and observable assertions.
+
+- `0.3.20` refreshes script run status immediately and collapses failure notices after 8 seconds. Full reports remain available in run details.
 
 - `0.3.19` adds `autorun-smoke-test`, built-in case labels on Game View clips, and optional FFmpeg stitching.
 
@@ -114,7 +116,7 @@ Use `$autorun-smoke-test` to run a smoke-test suite. The Skill reuses matching s
 
 The `Autorun Scripts` panel includes:
 
-The default view shows the selected script, the run action, and a short result. The script selector spans the full row and wraps long names. The native Unity menu uses the first directory below the script root as a business category and lists scripts directly inside it. For example, scripts in `牵手/游泳` appear under `牵手`. Scripts declaring `PreparePlayMode=true` show an automatic startup hint and `Start Game & Run` in Edit Mode. Other scripts expose `Start game first` beside the run action. Active runs show their latest step log; completed runs append their final result to Console, and failures are shown directly. Expand `Script Details` for descriptions, starting conditions, sources, and dependencies. Expand `Run Options` for parameters and timeout, and `Result Details` / `Recent Runs` for calls, logs, artifacts, and history. Errors and cancellation remain visible. MCP settings and Console start collapsed.
+The default view shows the selected script, the run action, and a short result. The script selector spans the full row and wraps long names. The native Unity menu uses the first directory below the script root as a business category and lists scripts directly inside it. For example, scripts in `牵手/游泳` appear under `牵手`. Scripts declaring `PreparePlayMode=true` show an automatic startup hint and `Start Game & Run` in Edit Mode. Other scripts expose `Start game first` beside the run action. Active runs show their latest step log. Completed runs append their final result to Console. Starting a new run updates the summary immediately, and failure notices clear 8 seconds after the run completes. Expand `Script Details` for descriptions, starting conditions, sources, and dependencies. Expand `Run Options` for parameters and timeout, and `Result Details` or `Recent Runs` for full errors, calls, logs, artifacts, and history. The cancel button is visible during a run. MCP settings and Console start collapsed.
 
 ![Unity Autorun Tool 0.3.4 Autorun Scripts panel](./Documentation~/images/autorun-scripts-0.3.4.png)
 

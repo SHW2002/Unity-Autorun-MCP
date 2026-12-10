@@ -9,6 +9,9 @@ using UnityAutorun.Scripting;
 
 public partial class AutoRunWindow
 {
+    private const double ScriptNoticeSeconds = 8;
+    private const double ScriptProgressRepaintInterval = 0.5;
+
     [SerializeField] private string _selectedScriptId = "";
     // 保留旧配置窗口使用的序列化字段，避免参数应用因 FindProperty 返回 null 而中断。
     [SerializeField, HideInInspector] private string _scriptSearch = "";
@@ -16,7 +19,7 @@ public partial class AutoRunWindow
     [SerializeField] private string _scriptParametersJson = "{}";
     [SerializeField] private bool _scriptEnsurePlayMode;
     [SerializeField] private double _scriptTimeoutSeconds = 120;
-    [SerializeField] private string _selectedScriptRunId = "";
+    [SerializeField] private string _historicalScriptRunId = "";
     [SerializeField] private string _observedScriptRunId = "";
     private string _reportedScriptRunId = "";
     private List<AutoRunScriptDefinition> _scriptDefinitions = new List<AutoRunScriptDefinition>();
@@ -34,9 +37,12 @@ public partial class AutoRunWindow
     [SerializeField] private bool _showScriptRunOptions;
     [SerializeField] private bool _showScriptRunDetails;
     [SerializeField] private bool _showScriptHistory;
-    private double _scriptLastPoll;
+    private double _nextScriptProgressRepaintAt;
+    private double _scriptPanelLayoutTime;
+    private double _nextScriptNoticeRepaintAt = double.PositiveInfinity;
     private bool _showScriptLogs;
     private string _scriptWindowError;
+    private double _scriptWindowErrorUntil;
     private string _displayedScriptId;
 
     private void EnableScriptWindow()
@@ -77,22 +83,31 @@ public partial class AutoRunWindow
             _scriptWindowError = null;
             RefreshScriptRuns();
         }
-        catch (Exception exception) { _scriptWindowError = exception.Message; }
+        catch (Exception exception) { ReportScriptWindowError(exception.Message); }
         Repaint();
     }
     private void PollScriptWindow()
     {
-        if (EditorApplication.timeSinceStartup - _scriptLastPoll < 0.5) return;
-        _scriptLastPoll = EditorApplication.timeSinceStartup;
+        double now = EditorApplication.timeSinceStartup;
         bool changed = false;
         if (_catalogRevision != AutoRunScriptService.CatalogRevision)
         {
             ReadScriptDefinitions();
             changed = true;
         }
-        if (_runsRevision != AutoRunScriptService.RunsRevision || AutoRunScriptService.HasActiveRun)
+        if (_runsRevision != AutoRunScriptService.RunsRevision)
         {
             RefreshScriptRuns();
+            changed = true;
+        }
+        if (AutoRunScriptService.HasActiveRun && now >= _nextScriptProgressRepaintAt)
+        {
+            _nextScriptProgressRepaintAt = now + ScriptProgressRepaintInterval;
+            changed = true;
+        }
+        if (now >= _nextScriptNoticeRepaintAt)
+        {
+            _nextScriptNoticeRepaintAt = double.PositiveInfinity;
             changed = true;
         }
         if (changed) Repaint();
@@ -117,6 +132,12 @@ public partial class AutoRunWindow
     private void RenderScriptPanel()
     {
         SynchronizeScriptSelection();
+        // Keep the set of IMGUI controls stable across events for the same layout.
+        if (Event.current.type == EventType.Layout)
+        {
+            _scriptPanelLayoutTime = EditorApplication.timeSinceStartup;
+            _nextScriptNoticeRepaintAt = double.PositiveInfinity;
+        }
         BeginPanel("Autorun Scripts");
         AutoRunScriptDefinition selected = _scriptDefinitions.Find(definition => definition.Id == _selectedScriptId);
         if (_scriptSelectorStyle == null)
@@ -139,7 +160,8 @@ public partial class AutoRunWindow
         if (GUILayout.Button("Refresh", GUILayout.Width(70))) RefreshScriptDefinitions();
         filters.End();
 
-        if (!string.IsNullOrEmpty(_scriptWindowError)) EditorGUILayout.HelpBox(_scriptWindowError, MessageType.Error);
+        if (!string.IsNullOrEmpty(_scriptWindowError) && ShowScriptNoticeUntil(_scriptWindowErrorUntil))
+            EditorGUILayout.HelpBox(_scriptWindowError, MessageType.Error);
         foreach (string error in _scriptCatalogErrors) EditorGUILayout.HelpBox(error, MessageType.Error);
         if (selected != null)
         {
@@ -157,6 +179,22 @@ public partial class AutoRunWindow
             ShowScriptSelectionMenu(dropdownRect);
             GUIUtility.ExitGUI();
         }
+    }
+
+    private bool ShowScriptNoticeUntil(double deadline)
+    {
+        if (_scriptPanelLayoutTime >= deadline) return false;
+        if (Event.current.type == EventType.Layout)
+            _nextScriptNoticeRepaintAt = Math.Min(_nextScriptNoticeRepaintAt, deadline);
+        return true;
+    }
+
+    private void ReportScriptWindowError(string message)
+    {
+        _scriptWindowError = message;
+        _scriptWindowErrorUntil = EditorApplication.timeSinceStartup + ScriptNoticeSeconds;
+        AppendConsoleText(message, AutoRunLogLevel.Error);
+        Repaint();
     }
     private void UpdateScriptFilter()
     {
@@ -181,7 +219,7 @@ public partial class AutoRunWindow
         // 配置窗口也能通过 SerializedObject 切换脚本，统一在渲染入口同步。
         if (_displayedScriptId == _selectedScriptId) return;
         _displayedScriptId = _selectedScriptId;
-        _selectedScriptRunId = "";
+        _historicalScriptRunId = "";
         _scriptWindowError = null;
         _showScriptRunDetails = false;
         _showScriptLogs = false;
@@ -217,8 +255,12 @@ public partial class AutoRunWindow
         if (!string.IsNullOrEmpty(definition.ValidationError)) EditorGUILayout.HelpBox(definition.ValidationError, MessageType.Error);
         if (!string.IsNullOrWhiteSpace(definition.ConfigurationMenuPath) && GUILayout.Button("打开配置界面"))
         {
-            _scriptWindowError = EditorApplication.ExecuteMenuItem(definition.ConfigurationMenuPath)
-                ? null : "Configuration menu could not be opened: " + definition.ConfigurationMenuPath;
+            if (EditorApplication.ExecuteMenuItem(definition.ConfigurationMenuPath))
+            {
+                _scriptWindowError = null;
+                Repaint();
+            }
+            else ReportScriptWindowError("Configuration menu could not be opened: " + definition.ConfigurationMenuPath);
         }
         ResponsiveRow runActions = BeginResponsiveRow();
         runActions.Add(135);
@@ -314,16 +356,16 @@ public partial class AutoRunWindow
                 parameters.Add(item.Key, (string)item.Value);
             }
             AutoRunScriptRunStatus status = AutoRunScriptService.Start(definition.Id, parameters, _scriptEnsurePlayMode, _scriptTimeoutSeconds);
-            _selectedScriptRunId = status.RunId;
+            _historicalScriptRunId = "";
             _observedScriptRunId = status.RunId;
             if (status.IsTerminal) ReportCompletedScriptRun();
             else AppendConsoleText("[Scripts] " + status.ScriptId + ": " + status.State + " " + status.Message, AutoRunLogLevel.Info);
             RefreshScriptRuns();
+            Repaint();
         }
         catch (Exception exception)
         {
-            _scriptWindowError = "Script start failed: " + exception.Message;
-            AppendConsoleText(_scriptWindowError, AutoRunLogLevel.Error);
+            ReportScriptWindowError("Script start failed: " + exception.Message);
         }
     }
 
@@ -369,6 +411,7 @@ public partial class AutoRunWindow
                 AutoRunScriptService.Cancel(active.RunId);
                 AppendConsoleText("Cancellation requested: " + active.RunId);
                 RefreshScriptRuns();
+                Repaint();
             }
         }
         // 摘要始终显示当前脚本的最新状态；主动选择的历史记录只控制详情。
@@ -376,22 +419,27 @@ public partial class AutoRunWindow
         if (current == null) GUILayout.Label("No runs for the selected script in this editor session.", GetWrappedStyle(EditorStyles.miniLabel));
         else RenderSelectedScriptRun(current);
         RenderScriptRunHistory();
-        AutoRunScriptRunStatus selected = AutoRunScriptRunSelection.Select(_scriptRuns, _selectedScriptId, _selectedScriptRunId);
-        if (selected != null) RenderScriptRunDetails(selected);
+        AutoRunScriptRunStatus details = string.IsNullOrEmpty(_historicalScriptRunId) ? current
+            : AutoRunScriptRunSelection.Select(_scriptRuns, _selectedScriptId, _historicalScriptRunId);
+        if (details != null) RenderScriptRunDetails(details, details != current);
     }
 
     private void RenderSelectedScriptRun(AutoRunScriptRunStatus selected)
     {
         AutoRunScriptDefinition definition = _scriptDefinitions.Find(item => item.Id == selected.ScriptId);
-        GUILayout.Label((definition == null ? selected.ScriptId : definition.Name) + " | " + selected.State
+        string title = definition == null ? selected.ScriptId : definition.Name;
+        GUILayout.Label((selected.IsTerminal ? "Last run: " : "") + title + " | " + selected.State
             + " | " + selected.ElapsedSeconds.ToString("0.0") + "s", GetWrappedStyle(EditorStyles.miniBoldLabel));
         string message = !selected.IsTerminal && selected.Logs.Count > 0
             ? selected.Logs[selected.Logs.Count - 1] : selected.Message ?? "";
         if (selected.State == AutoRunScriptRunState.Failed || selected.State == AutoRunScriptRunState.TimedOut)
         {
-            EditorGUILayout.HelpBox("[" + selected.Code + "] " + message, MessageType.Error);
-            if (GUILayout.Button("Copy Failure Report"))
-                EditorGUIUtility.systemCopyBuffer = BuildScriptRunReport(selected);
+            if (selected.CompletedAt > 0 && ShowScriptNoticeUntil(selected.CompletedAt + ScriptNoticeSeconds))
+            {
+                EditorGUILayout.HelpBox("[" + selected.Code + "] " + message, MessageType.Error);
+                if (GUILayout.Button("Copy Failure Report"))
+                    EditorGUIUtility.systemCopyBuffer = BuildScriptRunReport(selected);
+            }
         }
         else
         {
@@ -401,10 +449,10 @@ public partial class AutoRunWindow
         }
         if (!selected.IsTerminal && GUILayout.Button("Cancel Run"))
         {
-            _selectedScriptRunId = selected.RunId;
             AutoRunScriptService.Cancel(selected.RunId);
             AppendConsoleText("Cancellation requested: " + selected.RunId);
             RefreshScriptRuns();
+            Repaint();
         }
     }
 
@@ -419,7 +467,7 @@ public partial class AutoRunWindow
             {
                 _selectedScriptId = run.ScriptId;
                 SynchronizeScriptSelection();
-                _selectedScriptRunId = run.RunId;
+                _historicalScriptRunId = run.RunId;
                 _showScriptRunDetails = true;
                 Repaint();
                 GUIUtility.ExitGUI();
@@ -427,12 +475,19 @@ public partial class AutoRunWindow
         }
     }
 
-    private void RenderScriptRunDetails(AutoRunScriptRunStatus selected)
+    private void RenderScriptRunDetails(AutoRunScriptRunStatus selected, bool historical)
     {
         string message = !selected.IsTerminal && selected.Logs.Count > 0
             ? selected.Logs[selected.Logs.Count - 1] : selected.Message ?? "";
-        _showScriptRunDetails = EditorGUILayout.Foldout(_showScriptRunDetails, "Result Details", true);
+        _showScriptRunDetails = EditorGUILayout.Foldout(_showScriptRunDetails,
+            historical ? "Historical Run Details" : "Result Details", true);
         if (!_showScriptRunDetails) return;
+        if (historical && GUILayout.Button("Show Latest Run"))
+        {
+            _historicalScriptRunId = "";
+            Repaint();
+            GUIUtility.ExitGUI();
+        }
         GUILayout.Label(selected.RunId + " | " + selected.Code, GetWrappedStyle(EditorStyles.miniLabel));
         GUILayout.Label(message, GetWrappedStyle(EditorStyles.label));
         if (selected.IsTerminal && GUILayout.Button("Copy Run Report"))

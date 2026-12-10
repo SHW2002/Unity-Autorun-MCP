@@ -6,7 +6,9 @@ Unity Autorun Tool 是一个 Unity Editor 自动化工具。外部 AI 根据宿�
 
 ## 近期更新（0.3.x）
 
-当前包版本为 **0.3.19**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+当前包版本为 **0.3.20**，工作流使用可编译、可检查起点和断言的 C# 脚本。
+
+- `0.3.20` 修复脚本运行面板的过期错误提示。新状态立即更新，失败提示 8 秒后收起，完整报告仍可从运行详情查看。
 
 - `0.3.19` 新增 `autorun-smoke-test` 和内置录屏用例名水印，支持按用例录制热点片段并用 FFmpeg 拼接。
 
@@ -114,7 +116,7 @@ $edit-script 修复 business.open-inventory 的金币文本读取，保持原有
 
 `Autorun Scripts` 面板提供：
 
-默认展示所选脚本、运行入口与结果。脚本选择框独占一行，长名称可以换行。点击选择框后，Unity 原生菜单最多两层，第一层取脚本根目录下的一级业务目录，第二层列出脚本。例如 `牵手/游泳` 下的脚本直接显示在「牵手」中。声明 `PreparePlayMode=true` 的脚本旁显示自动启动提示，停止状态按钮显示 `Start Game & Run`。其他脚本可用按钮旁的 `Start game first` 明确选择进入 Play Mode。运行中显示最近一条步骤日志，完成后向 Console 追加最终结果，失败原因直接显示。状态和错误仅对应当前选中脚本；切换脚本清除临时错误，历史记录仍可从 Recent Runs 主动打开。显式运行脚本会请求后台启动 Bridge，自动启动的短暂失败每 5 秒重试，不弹窗阻塞本地执行。展开 `Script Details` 查看完整描述、起点、源码和依赖树；展开 `Run Options` 配置参数与超时；展开 `Result Details` / `Recent Runs` 查看调用、日志、产物与历史。失败信息完整换行显示。前置条件失败会附上所需起点和恢复提示，可用 `Copy Failure Report` 复制运行 ID、错误码、调用栈、日志与产物路径。取消入口直接可见，MCP 设置及 Console 默认收起。
+默认展示所选脚本、运行入口与结果。脚本选择框独占一行，长名称可以换行。点击选择框后，Unity 原生菜单最多两层，第一层取脚本根目录下的一级业务目录，第二层列出脚本。例如 `牵手/游泳` 下的脚本直接显示在「牵手」中。声明 `PreparePlayMode=true` 的脚本旁显示自动启动提示，停止状态按钮显示 `Start Game & Run`。其他脚本可用按钮旁的 `Start game first` 明确选择进入 Play Mode。运行中显示最近一条步骤日志，完成后向 Console 追加最终结果。状态和错误仅对应当前选中脚本。重跑时摘要随新状态更新。失败提示在运行结束 8 秒后收起，完整错误仍可从 `Result Details` 或 `Recent Runs` 查看和复制。显式运行脚本会请求后台启动 Bridge，自动启动的短暂失败每 5 秒重试。展开 `Script Details` 查看完整描述、起点、源码和依赖树。展开 `Run Options` 配置参数与超时。运行报告包含运行 ID、错误码、调用栈、日志与产物路径，前置条件失败还会附上所需起点和恢复提示。取消入口直接可见，MCP 设置及 Console 默认收起。
 
 ![Unity Autorun Tool 0.3.4 的 Autorun Scripts 面板](./Documentation~/images/autorun-scripts-0.3.4.png)
 
